@@ -6,15 +6,21 @@
 <title>Vitrina del Barrio - Medellín</title>
 <style>
 body{font-family:Arial; margin:0; background:#f5f5f5; text-align:center}
-header{background:#ff6b00; color:white; padding:30px 15px}
-header h1{margin:0; font-size:32px}
+header{background:#ff6b00; color:white; padding:25px 15px}
+header h1{margin:0; font-size:30px}
 header p{margin:5px 0}
+.buscador{padding:15px}
+.buscador input{width:90%; max-width:400px; padding:12px; border-radius:20px; border:1px solid #ccc; font-size:16px}
+.categorias{display:flex; flex-wrap:wrap; justify-content:center; gap:8px; padding:0 15px}
+.categorias button{padding:10px 15px; border:none; border-radius:20px; background:white; cursor:pointer; font-weight:bold; box-shadow:0 1px 5px rgba(0,0,0,0.1)}
+.categorias button.activo{background:#ff6b00; color:white}
 .vitrina{display:flex; flex-wrap:wrap; justify-content:center; gap:15px; padding:20px}
-.producto{background:white; width:220px; border-radius:15px; overflow:hidden; box-shadow:0 2px 10px rgba(0,0,0,0.1)}
-.producto img{width:100%; height:160px; object-fit:cover}
+.producto{background:white; width:230px; border-radius:15px; overflow:hidden; box-shadow:0 2px 10px rgba(0,0,0,0.1)}
+.producto img{width:100%; height:150px; object-fit:cover}
 .producto h3{margin:10px 0 5px}
-.producto p{color:#555; margin:0 10px}
-.precio{color:#ff6b00; font-weight:bold; font-size:20px; margin:10px 0}
+.etiqueta{display:inline-block; background:#ffe8d6; color:#ff6b00; padding:4px 10px; border-radius:20px; font-size:12px; font-weight:bold}
+.producto p{color:#555; margin:8px 10px; font-size:14px}
+.precio{color:#ff6b00; font-weight:bold; font-size:18px; margin:5px 0}
 .boton{display:block; background:#25D366; color:white; text-decoration:none; padding:12px; margin:10px; border-radius:10px; font-weight:bold}
 footer{padding:20px; color:#777}
 </style>
@@ -22,34 +28,62 @@ footer{padding:20px; color:#777}
 <body>
 <header>
 <h1>🏪 VITRINA DEL BARRIO</h1>
-<p>Medellín, Antioquia - Directo del barrio para usted</p>
-<p>Lo mejor del barrio, sin salir de casa</p>
+<p>Medellín, Antioquia - Todo el barrio en un solo lugar</p>
+<p>Farmacia • Tienda • Comidas • Construcción • Carnicería</p>
 </header>
-<div class="vitrina">
-  <div class="producto">
-    <img src="https://images.unsplash.com/photo-1601050690597-df0568f70950?w=500">
-    <h3>Empanadas x 5</h3>
-    <p>Crocantes, de carne, del barrio</p>
-    <div class="precio">$10.000</div>
-    <a class="boton" href="https://wa.me/573000000000?text=Hola, quiero las empanadas">PEDIR POR WHATSAPP</a>
-  </div>
-  <div class="producto">
-    <img src="https://images.unsplash.com/photo-1550547660-d9450f859349?w=500">
-    <h3>Hamburguesa del Barrio</h3>
-    <p>Con todo, como le gusta a usted</p>
-    <div class="precio">$15.000</div>
-    <a class="boton" href="https://wa.me/573000000000?text=Hola, quiero la hamburguesa">PEDIR POR WHATSAPP</a>
-  </div>
-  <div class="producto">
-    <img src="https://images.unsplash.com/photo-1571091718767-18b5b1457add?w=500">
-    <h3>Salchipapa</h3>
-    <p>La de siempre, la del barrio</p>
-    <div class="precio">$12.000</div>
-    <a class="boton" href="https://wa.me/573000000000?text=Hola, quiero la salchipapa">PEDIR POR WHATSAPP</a>
-  </div>
+
+<div class="buscador">
+<input id="buscar" placeholder="🔍 ¿Qué busca? Ej: pan, acetaminofén, carne..." onkeyup="filtrar()">
 </div>
-<footer>
-<p>Vitrina del Barrio © 2026 - Hecho con amor en Medellín</p>
-</footer>
+
+<div class="categorias">
+<button class="activo" onclick="filtrarCat('todo',this)">TODO</button>
+<button onclick="filtrarCat('farmacia',this)">💊 FARMACIA</button>
+<button onclick="filtrarCat('tienda',this)">🛒 TIENDA</button>
+<button onclick="filtrarCat('comidas',this)">🍔 COMIDAS</button>
+<button onclick="filtrarCat('construccion',this)">🔨 CONSTRUCCIÓN</button>
+<button onclick="filtrarCat('carniceria',this)">🥩 CARNICERÍA</button>
+</div>
+
+<div class="vitrina" id="vitrina">
+
+<!-- FARMACIA -->
+<div class="producto" data-cat="farmacia"><img src="https://images.unsplash.com/photo-1587854692152-cbe660dbde88?w=500"><span class="etiqueta">FARMACIA</span><h3>Farmacia del Barrio</h3><p>Acetaminofén, ibuprofeno, vitaminas, pañales. Domicilio gratis.</p><div class="precio">Domicilio Gratis</div><a class="boton" href="https://wa.me/573000000000?text=Hola Farmacia, necesito un medicamento">PEDIR POR WHATSAPP</a></div>
+<div class="producto" data-cat="farmacia"><img src="https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=500"><span class="etiqueta">FARMACIA</span><h3>Pastillas y Jarabes</h3><p>Para la gripa, dolor de cabeza, tos. Todo lo de la droguería.</p><div class="precio">Desde $3.000</div><a class="boton" href="https://wa.me/573000000000?text=Hola, necesito un medicamento">PEDIR POR WHATSAPP</a></div>
+
+<!-- TIENDA -->
+<div class="producto" data-cat="tienda"><img src="https://images.unsplash.com/photo-1578916171728-46686eac8d58?w=500"><span class="etiqueta">TIENDA</span><h3>Tienda Don José</h3><p>Arroz, aceite, huevos, leche, pan, gaseosa, todo para la casa.</p><div class="precio">Mercado Completo</div><a class="boton" href="https://wa.me/573000000000?text=Hola Tienda, quiero hacer un pedido">PEDIR POR WHATSAPP</a></div>
+<div class="producto" data-cat="tienda"><img src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=500"><span class="etiqueta">TIENDA</span><h3>Frutas y Verduras</h3><p>Fresco del día: tomate, cebolla, papa, plátano, frutas.</p><div class="precio">Fresco del Día</div><a class="boton" href="https://wa.me/573000000000?text=Hola, quiero frutas y verduras">PEDIR POR WHATSAPP</a></div>
+
+<!-- COMIDAS -->
+<div class="producto" data-cat="comidas"><img src="https://images.unsplash.com/photo-1601050690597-df0568f70950?w=500"><span class="etiqueta">COMIDAS</span><h3>Empanadas x 5</h3><p>Crocantes, de carne, con ají del barrio.</p><div class="precio">$10.000</div><a class="boton" href="https://wa.me/573000000000?text=Hola, quiero empanadas">PEDIR POR WHATSAPP</a></div>
+<div class="producto" data-cat="comidas"><img src="https://images.unsplash.com/photo-1550547660-d9450f859349?w=500"><span class="etiqueta">COMIDAS</span><h3>Hamburguesa del Barrio</h3><p>Con todo, papas y gaseosa.</p><div class="precio">$15.000</div><a class="boton" href="https://wa.me/573000000000?text=Hola, quiero hamburguesa">PEDIR POR WHATSAPP</a></div>
+<div class="producto" data-cat="comidas"><img src="https://images.unsplash.com/photo-1565299507177-b0ac66763828?w=500"><span class="etiqueta">COMIDAS</span><h3>Arepa con Todo</h3><p>Arepa, carne, queso, chorizo. La del barrio.</p><div class="precio">$12.000</div><a class="boton" href="https://wa.me/573000000000?text=Hola, quiero arepa">PEDIR POR WHATSAPP</a></div>
+
+<!-- CONSTRUCCION -->
+<div class="producto" data-cat="construccion"><img src="https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=500"><span class="etiqueta">CONSTRUCCIÓN</span><h3>Ferretería del Barrio</h3><p>Cemento, arena, pintura, tornillos, herramientas. Todo para construir.</p><div class="precio">Cotiza Aquí</div><a class="boton" href="https://wa.me/573000000000?text=Hola Ferretería, necesito cotizar">COTIZAR POR WHATSAPP</a></div>
+<div class="producto" data-cat="construccion"><img src="https://images.unsplash.com/photo-1581094794329-c8112a89af12?w=500"><span class="etiqueta">CONSTRUCCIÓN</span><h3>Maestro de Obra</h3><p>Se hacen arreglos, se pinta, se enchapa, se arregla el baño.</p><div class="precio">Se Cotiza</div><a class="boton" href="https://wa.me/573000000000?text=Hola Maestro, necesito un arreglo">PEDIR POR WHATSAPP</a></div>
+
+<!-- CARNICERIA -->
+<div class="producto" data-cat="carniceria"><img src="https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?w=500"><span class="etiqueta">CARNICERÍA</span><h3>Carnicería La Central</h3><p>Carne de res, cerdo, pollo fresco del día. Se pica al gusto.</p><div class="precio">Fresco del Día</div><a class="boton" href="https://wa.me/573000000000?text=Hola Carnicería, quiero pedir carne">PEDIR POR WHATSAPP</a></div>
+<div class="producto" data-cat="carniceria"><img src="https://images.unsplash.com/photo-1598103442097-8b74394b95c6?w=500"><span class="etiqueta">CARNICERÍA</span><h3>Pollo Entero</h3><p>Pollo fresco, chorizo, morcilla, todo para el asado.</p><div class="precio">$18.000 / Kilo</div><a class="boton" href="https://wa.me/573000000000?text=Hola, quiero pollo">PEDIR POR WHATSAPP</a></div>
+
+</div>
+<footer><p>Vitrina del Barrio © 2026 - Hecho con amor en Medellín</p><p>¿Tiene negocio en el barrio? Escríbanos para ponerlo aquí.</p></footer>
+<script>
+function filtrarCat(cat,btn){
+  document.querySelectorAll('.categorias button').forEach(b=>b.classList.remove('activo'));
+  btn.classList.add('activo');
+  document.querySelectorAll('.producto').forEach(p=>{
+    p.style.display = (cat==='todo' || p.dataset.cat===cat) ? 'block' : 'none';
+  });
+}
+function filtrar(){
+  let t=document.getElementById('buscar').value.toLowerCase();
+  document.querySelectorAll('.producto').forEach(p=>{
+    p.style.display = p.innerText.toLowerCase().includes(t) ? 'block' : 'none';
+  });
+}
+</script>
 </body>
 </html>
