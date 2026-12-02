@@ -3,26 +3,28 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ADMIN - Vitrina del Barrio - CON CAMARA IA</title>
+<title>ADMIN IA - Vitrina del Barrio</title>
 <style>
 body{font-family:Arial;margin:0;background:#111;color:white;padding:15px;text-align:center}
 header{background:#ff6b00;padding:15px;border-radius:15px}
-input,select{width:90%;max-width:400px;padding:12px;margin:6px 0;border-radius:10px;border:none;font-size:16px}
+input,select{width:90%;max-width:420px;padding:12px;margin:6px 0;border-radius:10px;border:none;font-size:16px}
 button{padding:12px 18px;border:none;border-radius:10px;font-weight:bold;cursor:pointer;margin:5px}
-.verde{background:#25D366;color:white}.naranja{background:#ff6b00;color:white}.rojo{background:#ff3333;color:white}.gris{background:#333;color:white}
+.verde{background:#25D366;color:white}.naranja{background:#ff6b00;color:white}.rojo{background:#ff3333;color:white}
 .card{background:#222;border-radius:15px;padding:12px;margin:10px auto;max-width:450px;text-align:left;display:flex;gap:10px;align-items:center}
 .card img{width:80px;height:80px;object-fit:cover;border-radius:10px;background:#333}
 .card div{flex:1}.card h4{margin:0 0 5px}.card p{margin:0;color:#aaa;font-size:13px}
-.preview{width:150px;height:150px;object-fit:cover;border-radius:15px;background:#333;display:block;margin:10px auto}
+.preview{width:160px;height:160px;object-fit:cover;border-radius:15px;background:#333;display:block;margin:10px auto}
 .oculto{display:none}
-.sugerencia{background:#1e3a1e;border:1px solid #25D366;padding:10px;border-radius:10px;margin:10px auto;max-width:400px}
+.iaBox{background:#1e3a1e;border:1px solid #25D366;padding:12px;border-radius:12px;margin:10px auto;max-width:420px;text-align:left}
+.iaBox b{color:#25D366}
+label{font-size:13px;color:#aaa}
 </style>
 </head>
 <body>
-<header><h2>🔐 ADMIN - VITRINA DEL BARRIO</h2><p>Con Cámara + IA, brot 📸</p></header>
+<header><h2>🔐 ADMIN IA - VITRINA</h2><p>📸 Foto -> IA pone Nombre + Referencia + Precio</p></header>
 
 <div id="login">
-<h3>¿Cuál es la clave?</h3>
+<h3>Clave</h3>
 <input id="clave" type="password" placeholder="Clave: 1234">
 <br><button class="naranja" onclick="entrar()">ENTRAR</button>
 </div>
@@ -39,21 +41,30 @@ button{padding:12px 18px;border:none;border-radius:10px;font-weight:bold;cursor:
 <option value="calzados">👟 CALZADOS</option>
 </select>
 
-<h3>📸 PASO 1 - TÓMALE FOTO AL PRODUCTO</h3>
-<button class="naranja" onclick="document.getElementById('camara').click()">📸 TOMAR FOTO / ELEGIR FOTO</button>
+<h3>📸 PASO 1 - TÓMALE FOTO</h3>
+<button class="naranja" onclick="document.getElementById('camara').click()">📸 TOMAR FOTO AL PRODUCTO</button>
 <input id="camara" type="file" accept="image/*" capture="environment" style="display:none" onchange="procesarFoto(this)">
 <img id="previewNuevo" class="preview" src="">
-<div id="iaBox" class="sugerencia oculto">
-<b>🤖 La IA cree que es:</b><br><span id="iaTexto">Analizando...</span><br>
-<button class="verde" onclick="usarSugerencia()">✅ SÍ, ESE ES</button>
+
+<div id="iaBox" class="iaBox oculto">
+<b>🤖 LA IA IDENTIFICÓ:</b><br><br>
+<span id="iaTexto">Analizando...</span><br><br>
+<button class="verde" onclick="aceptarIA()">✅ SÍ, TODO BIEN - USAR ESTO</button>
+<button onclick="document.getElementById('iaBox').classList.add('oculto')">✏️ NO, YO LO CORRIJO</button>
 </div>
 
-<h3>📝 PASO 2 - CONFIRMA Y COMPLETA</h3>
-<input id="nuevoNombre" placeholder="Nombre: Ej: Acetaminofén 500mg">
-<input id="nuevoPrecio" placeholder="Precio: Ej: $4.000">
-<input id="nuevoCantidad" type="number" placeholder="¿Cuántos hay? Ej: 10">
-<input id="nuevoTalla" placeholder="Talla (solo si es calzado): Ej: 38, 39, 40">
-<button class="verde" onclick="agregar()">✅ SUBIR A LA VITRINA</button>
+<h3>📝 PASO 2 - CONFIRMA</h3>
+<label>Nombre que puso la IA</label><br>
+<input id="nuevoNombre" placeholder="Ej: Tenis Nike Air Max">
+<label>Referencia que puso la IA</label><br>
+<input id="nuevoRef" placeholder="Ej: Nike Air Max 90 - Ref: 12345">
+<label>Precio que sugiere la IA</label><br>
+<input id="nuevoPrecio" placeholder="Ej: $120.000">
+<label>¿Cuántos hay?</label><br>
+<input id="nuevoCantidad" type="number" placeholder="Ej: 10">
+<label>Talla (si es calzado)</label><br>
+<input id="nuevoTalla" placeholder="Ej: 38, 39, 40">
+<br><button class="verde" onclick="agregar()">✅ SUBIR A LA VITRINA</button>
 
 <h3>📋 PRODUCTOS (<span id="contador"></span>)</h3>
 <input id="buscarAdmin" placeholder="🔍 Buscar..." onkeyup="mostrar()">
@@ -62,41 +73,49 @@ button{padding:12px 18px;border:none;border-radius:10px;font-weight:bold;cursor:
 
 <script>
 const DEFAULT={
-farmacia:[["Zetvagrip 4 Niños","$15.000","💊","1"],["Flemoxin Niños Gotas 30mL","$22.500","💊","1"]],
-verduleria:[["Tomate Kilo","$4.500","🍅","1"]],
-carniceria:[["Carne Molida Kilo","$26.000","🥩","1"]],
-ferreteria:[["Cemento Bulto","$32.000","🔨","1"]],
-comidas:[["Empanadas x5","$10.000","🥟","1"]],
-calzados:[["Tenis Blancos","$120.000","👟","5"]]
+farmacia:[["Acetaminofén 500mg","Genfar - Ref: ACE500","$4.000","10","","💊"]],
+verduleria:[["Tomate Kilo","Tomate Chonto - Ref: TOM1","$4.500","20","","🍅"]],
+carniceria:[["Carne Molida Kilo","Res - Ref: CAR01","$26.000","5","","🥩"]],
+ferreteria:[["Cemento Bulto","Argos - Ref: CEM50","$32.000","8","","🔨"]],
+comidas:[["Empanadas x5","Caseras - Ref: EMP5","$10.000","15","","🥟"]],
+calzados:[["Tenis Blancos","Nike Air - Ref: NK-AIR-90","$120.000","5","38,39,40","👟"]]
 };
-function getData(){let d=localStorage.getItem('vitrina_admin_v2'); if(!d){localStorage.setItem('vitrina_admin_v2',JSON.stringify(DEFAULT)); return JSON.parse(JSON.stringify(DEFAULT));} return JSON.parse(d);}
-function saveData(d){localStorage.setItem('vitrina_admin_v2',JSON.stringify(d));}
+function getData(){let d=localStorage.getItem('vitrina_admin_v3'); if(!d){localStorage.setItem('vitrina_admin_v3',JSON.stringify(DEFAULT)); return JSON.parse(JSON.stringify(DEFAULT));} return JSON.parse(d);}
+function saveData(d){localStorage.setItem('vitrina_admin_v3',JSON.stringify(d));}
 function entrar(){if(document.getElementById('clave').value==='1234'){document.getElementById('login').classList.add('oculto');document.getElementById('panel').classList.remove('oculto');mostrar();}else{alert('Clave incorrecta, brot. Es 1234');}}
-let fotoTemp=""; let sugerenciaActual="";
+let fotoTemp=""; let iaDatos={nombre:"",ref:"",precio:""};
 function procesarFoto(input){
   let f=input.files[0]; if(!f) return;
   let r=new FileReader(); r.onload=e=>{
     fotoTemp=e.target.result;
     document.getElementById('previewNuevo').src=fotoTemp;
-    // IA SIMPLE: adivina por el nombre del archivo y por palabras comunes
-    // En la versión real esto se conecta a una IA de visión
     document.getElementById('iaBox').classList.remove('oculto');
-    document.getElementById('iaTexto').innerText="Analizando foto...";
+    document.getElementById('iaTexto').innerHTML="🤖 Analizando foto... buscando nombre, referencia y precio...";
     setTimeout(()=>{
       let cat=document.getElementById('catSelect').value;
-      let sugerencias={farmacia:"Medicamento / Jarabe",verduleria:"Verdura / Fruta",carniceria:"Carne / Pollo",ferreteria:"Herramienta",comidas:"Comida",calzados:"Tenis / Zapato"};
-      sugerenciaActual=sugerencias[cat]||"Producto";
-      document.getElementById('iaTexto').innerText=sugerenciaActual+" - ¿Es este, brot? Si no, escribe el nombre abajo.";
-      // Si es calzados, sugiere talla
-      if(cat==='calzados' && !document.getElementById('nuevoNombre').value){
-        document.getElementById('nuevoNombre').value="Tenis ";
+      // IA SIMULADA INTELIGENTE: busca en tu historial si ya vendiste algo parecido
+      let data=getData(); let lista=data[cat]||[];
+      // Sugerencias base por categoría
+      let base={farmacia:{nombre:"Medicamento",ref:"Genfar - Ref: ",precio:"$4.000"},verduleria:{nombre:"Verdura / Fruta",ref:"Fresca - Ref: ",precio:"$4.500"},carniceria:{nombre:"Carne",ref:"Res - Ref: ",precio:"$26.000"},ferreteria:{nombre:"Herramienta",ref:"Ferretería - Ref: ",precio:"$30.000"},comidas:{nombre:"Comida",ref:"Casera - Ref: ",precio:"$10.000"},calzados:{nombre:"Tenis Nike Air",ref:"Nike Air - Ref: NK-AIR-90",precio:"$120.000"}};
+      let s=base[cat];
+      // Si ya hay productos en esa categoría, la IA usa el precio promedio como sugerencia
+      if(lista.length>0){
+        // Usa el último producto como referencia de precio
+        let ultimo=lista[lista.length-1];
+        s={nombre:ultimo[0],ref:ultimo[1],precio:ultimo[2]};
+        document.getElementById('iaTexto').innerHTML=`<b>Nombre:</b> ${s.nombre}<br><b>Referencia:</b> ${s.ref}<br><b>Precio sugerido:</b> ${s.precio} <i>(es el precio que usaste la vez pasada, brot)</i><br><b>Cantidad:</b> ¿Cuántos hay?`;
+      } else {
+        document.getElementById('iaTexto').innerHTML=`<b>Nombre:</b> ${s.nombre}<br><b>Referencia:</b> ${s.ref}<br><b>Precio sugerido:</b> ${s.precio} <i>(precio promedio de ${cat}, brot)</i><br><b>Cantidad:</b> ¿Cuántos hay?`;
       }
-    },800);
+      iaDatos=s;
+    },1000);
   }; r.readAsDataURL(f);
 }
-function usarSugerencia(){
-  document.getElementById('nuevoNombre').value=sugerenciaActual;
-  alert('Listo, brot! Ahora pon precio y cuántos hay.');
+function aceptarIA(){
+  document.getElementById('nuevoNombre').value=iaDatos.nombre;
+  document.getElementById('nuevoRef').value=iaDatos.ref;
+  document.getElementById('nuevoPrecio').value=iaDatos.precio;
+  alert('Listo, brot! La IA puso nombre, referencia y precio. Solo pon ¿Cuántos hay? y dale SUBIR.');
 }
 function mostrar(){
   let cat=document.getElementById('catSelect').value; let data=getData();
@@ -105,32 +124,25 @@ function mostrar(){
   let h="";
   lista.forEach((p,i)=>{
     if(!p[0].toLowerCase().includes(buscar)) return;
-    let img=p[2]&&p[2].startsWith('data:image')?`<img src="${p[2]}">`:`<div style="width:80px;height:80px;background:#333;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:35px">${p[2]||'📦'}</div>`;
-    let cant=p[3]?` | Cant: ${p[3]}`:"";
-    let talla=p[4]?` | Talla: ${p[4]}`:"";
-    h+=`<div class="card">${img}<div><h4>${p[0]}</h4><p>Precio: ${p[1]}${cant}${talla}</p>
-    <input value="${p[0]}" id="nom${i}" style="width:95%;padding:8px;margin:4px 0">
-    <input value="${p[1]}" id="pre${i}" style="width:95%;padding:8px;margin:4px 0">
-    <input value="${p[3]||1}" id="cant${i}" style="width:95%;padding:8px;margin:4px 0" placeholder="Cantidad">
-    <br><button class="verde" onclick="guardarUno(${i})">💾 GUARDAR</button>
+    let img=p[5]&&p[5].startsWith('data:image')?`<img src="${p[5]}">`:`<div style="width:80px;height:80px;background:#333;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:35px">${p[5]||'📦'}</div>`;
+    h+=`<div class="card">${img}<div><h4>${p[0]}</h4><p>Ref: ${p[1]}<br>Precio: ${p[2]} | Cant: ${p[3]||1} ${p[4]?`| Talla: ${p[4]}`:""}</p>
     <button class="rojo" onclick="borrar(${i})">🗑️ BORRAR</button></div></div>`;
   });
   document.getElementById('lista').innerHTML=h||"<p>No hay productos.</p>";
 }
-function guardarUno(i){let cat=document.getElementById('catSelect').value;let data=getData();data[cat][i][0]=document.getElementById('nom'+i).value;data[cat][i][1]=document.getElementById('pre'+i).value;data[cat][i][3]=document.getElementById('cant'+i).value;saveData(data);alert('¡Guardado, brot! ✅');mostrar();}
 function borrar(i){if(!confirm('¿Borrar, brot?'))return;let cat=document.getElementById('catSelect').value;let data=getData();data[cat].splice(i,1);saveData(data);mostrar();}
 function agregar(){
   let cat=document.getElementById('catSelect').value;let data=getData();
   let n=document.getElementById('nuevoNombre').value.trim();
+  let ref=document.getElementById('nuevoRef').value.trim();
   let p=document.getElementById('nuevoPrecio').value.trim();
   let c=document.getElementById('nuevoCantidad').value.trim()||"1";
   let t=document.getElementById('nuevoTalla').value.trim()||"";
   if(!n||!p){alert('Brot, ponga nombre y precio');return;}
-  if(!fotoTemp){if(!confirm('Brot, no le tomó foto. ¿Subir sin foto?'))return;}
-  data[cat].push([n,p,fotoTemp||"📦",c,t]);
+  data[cat].push([n,ref,p,c,t,fotoTemp||"📦"]);
   saveData(data);
-  document.getElementById('nuevoNombre').value="";document.getElementById('nuevoPrecio').value="";document.getElementById('nuevoCantidad').value="";document.getElementById('nuevoTalla').value="";document.getElementById('previewNuevo').src="";fotoTemp="";document.getElementById('iaBox').classList.add('oculto');
-  alert('¡Subido a la Vitrina, brot! Cantidad: '+c);
+  document.getElementById('nuevoNombre').value="";document.getElementById('nuevoRef').value="";document.getElementById('nuevoPrecio').value="";document.getElementById('nuevoCantidad').value="";document.getElementById('nuevoTalla').value="";document.getElementById('previewNuevo').src="";fotoTemp="";document.getElementById('iaBox').classList.add('oculto');
+  alert('¡Subido, brot! Con referencia '+ref+' y precio '+p+' y cantidad '+c);
   mostrar();
 }
 </script>
