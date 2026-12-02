@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin - Vitrina del Barrio</title>
+<style>
+body{font-family:Arial;background:#f2f2f2;margin:0;padding:15px}
+h1{text-align:center}
+.caja{background:#fff;padding:15px;border-radius:12px;max-width:600px;margin:auto;box-shadow:0 2px 8px #0002}
+input,select{width:100%;padding:10px;margin:6px 0;border:1px solid #ccc;border-radius:8px;box-sizing:border-box}
+button{width:100%;padding:12px;border:0;border-radius:8px;background:#25D366;color:#fff;font-weight:bold;font-size:16px;margin-top:8px}
+.buscador{background:#eef7ff}
+.item{background:#fff;padding:10px;border-radius:10px;margin:8px auto;max-width:600px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 1px 4px #0001}
+.borrar{background:red;width:auto;padding:8px 12px}
+</style>
+</head>
+<body>
+<h1>🛠️ Admin Vitrina</h1>
+<div class="caja">
+<h3>Agregar / Editar Producto</h3>
+<input id="nombre" placeholder="Nombre del producto">
+<input id="precio" type="number" placeholder="Precio">
+<select id="categoria">
+<option value="Farmacia">Farmacia</option>
+<option value="Verduleria">Verdulería</option>
+<option value="Tienda">Tienda</option>
+<option value="Papeleria">Papelería</option>
+<option value="Otros">Otros</option>
+</select>
+<input id="foto" placeholder="Link de la foto (opcional)">
+<button onclick="guardar()">GUARDAR PRODUCTO</button>
+<button onclick="verVitrina()" style="background:#111">VER VITRINA</button>
+</div>
+<div class="caja buscador" style="margin-top:15px">
+<input id="buscar" placeholder="🔍 Buscar producto..." oninput="mostrar()">
+</div>
+<div id="lista"></div>
+<script>
+let productos = JSON.parse(localStorage.getItem('vitrina_productos')||'[]');
+function guardar(){
+let n=document.getElementById('nombre').value;
+let p=document.getElementById('precio').value;
+let c=document.getElementById('categoria').value;
+let f=document.getElementById('foto').value;
+if(!n||!p){alert('Falta nombre o precio, brot');return;}
+productos.push({nombre:n,precio:p,categoria:c,foto:f});
+localStorage.setItem('vitrina_productos',JSON.stringify(productos));
+document.getElementById('nombre').value='';document.getElementById('precio').value='';document.getElementById('foto').value='';
+mostrar();alert('Guardado, brot!');
+}
+function borrar(i){productos.splice(i,1);localStorage.setItem('vitrina_productos',JSON.stringify(productos));mostrar();}
+function mostrar(){
+let b=(document.getElementById('buscar').value||'').toLowerCase();
+let html='';
+productos.forEach((x,i)=>{if(x.nombre.toLowerCase().includes(b)){html+=`<div class="item"><span><b>${x.nombre}</b><br>$${x.precio} - ${x.categoria}</span><button class="borrar" onclick="borrar(${i})">X</button></div>`}});
+document.getElementById('lista').innerHTML=html||'<p style="text-align:center">No hay productos todavía, brot</p>';
+}
+function verVitrina(){window.location.href='index.html';}
+mostrar();
+</script>
+</body>
+</html>
