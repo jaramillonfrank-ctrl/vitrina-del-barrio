@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ADMIN IA - Vitrina del Barrio</title>
+<title>ADMIN IA REAL - Vitrina del Barrio</title>
 <style>
 body{font-family:Arial;margin:0;background:#111;color:white;padding:15px;text-align:center}
 header{background:#ff6b00;padding:15px;border-radius:15px}
@@ -13,15 +13,13 @@ button{padding:12px 18px;border:none;border-radius:10px;font-weight:bold;cursor:
 .card{background:#222;border-radius:15px;padding:12px;margin:10px auto;max-width:450px;text-align:left;display:flex;gap:10px;align-items:center}
 .card img{width:80px;height:80px;object-fit:cover;border-radius:10px;background:#333}
 .card div{flex:1}.card h4{margin:0 0 5px}.card p{margin:0;color:#aaa;font-size:13px}
-.preview{width:160px;height:160px;object-fit:cover;border-radius:15px;background:#333;display:block;margin:10px auto}
+.preview{width:170px;height:170px;object-fit:cover;border-radius:15px;background:#333;display:block;margin:10px auto}
 .oculto{display:none}
 .iaBox{background:#1e3a1e;border:1px solid #25D366;padding:12px;border-radius:12px;margin:10px auto;max-width:420px;text-align:left}
-.iaBox b{color:#25D366}
-label{font-size:13px;color:#aaa}
 </style>
 </head>
 <body>
-<header><h2>🔐 ADMIN IA - VITRINA</h2><p>📸 Foto -> IA pone Nombre + Referencia + Precio</p></header>
+<header><h2>🔐 ADMIN IA REAL</h2><p>📸 La IA LEE la foto como yo, brot</p></header>
 
 <div id="login">
 <h3>Clave</h3>
@@ -31,6 +29,12 @@ label{font-size:13px;color:#aaa}
 
 <div id="panel" class="oculto">
 <p><a href="index.html" style="color:#25D366">⬅️ Ver mi Vitrina</a></p>
+
+<!-- 👇👇👇 AQUI PEGAS TU CLAVE, BROT 👇👇👇 -->
+<label>🔑 Clave de IA (Gemini - gratis)</label><br>
+<input id="apiKey" placeholder="Pega aquí tu clave AIza...">
+<p style="font-size:12px;color:#aaa">Consíguela gratis en: aistudio.google.com</p>
+
 <label>¿Qué negocio?</label><br>
 <select id="catSelect" onchange="mostrar()">
 <option value="farmacia">💊 FARMACIA</option>
@@ -43,23 +47,21 @@ label{font-size:13px;color:#aaa}
 
 <h3>📸 PASO 1 - TÓMALE FOTO</h3>
 <button class="naranja" onclick="document.getElementById('camara').click()">📸 TOMAR FOTO AL PRODUCTO</button>
-<input id="camara" type="file" accept="image/*" capture="environment" style="display:none" onchange="procesarFoto(this)">
+<input id="camara" type="file" accept="image/*" capture="environment" style="display:none" onchange="procesarFotoReal(this)">
 <img id="previewNuevo" class="preview" src="">
 
 <div id="iaBox" class="iaBox oculto">
-<b>🤖 LA IA IDENTIFICÓ:</b><br><br>
-<span id="iaTexto">Analizando...</span><br><br>
-<button class="verde" onclick="aceptarIA()">✅ SÍ, TODO BIEN - USAR ESTO</button>
-<button onclick="document.getElementById('iaBox').classList.add('oculto')">✏️ NO, YO LO CORRIJO</button>
+<b>🤖 LA IA ESTÁ LEYENDO LA FOTO...</b><br><br>
+<span id="iaTexto">Analizando...</span>
 </div>
 
-<h3>📝 PASO 2 - CONFIRMA</h3>
-<label>Nombre que puso la IA</label><br>
-<input id="nuevoNombre" placeholder="Ej: Tenis Nike Air Max">
-<label>Referencia que puso la IA</label><br>
-<input id="nuevoRef" placeholder="Ej: Nike Air Max 90 - Ref: 12345">
-<label>Precio que sugiere la IA</label><br>
-<input id="nuevoPrecio" placeholder="Ej: $120.000">
+<h3>📝 PASO 2 - LA IA YA LO PUSO, SOLO CONFIRMA</h3>
+<label>Nombre que LEYÓ la IA</label><br>
+<input id="nuevoNombre" placeholder="La IA lo pone sola">
+<label>Referencia / Marca / Contenido que LEYÓ la IA</label><br>
+<input id="nuevoRef" placeholder="La IA lo pone sola">
+<label>Precio sugerido</label><br>
+<input id="nuevoPrecio" placeholder="Ej: $4.000">
 <label>¿Cuántos hay?</label><br>
 <input id="nuevoCantidad" type="number" placeholder="Ej: 10">
 <label>Talla (si es calzado)</label><br>
@@ -72,51 +74,56 @@ label{font-size:13px;color:#aaa}
 </div>
 
 <script>
-const DEFAULT={
-farmacia:[["Acetaminofén 500mg","Genfar - Ref: ACE500","$4.000","10","","💊"]],
-verduleria:[["Tomate Kilo","Tomate Chonto - Ref: TOM1","$4.500","20","","🍅"]],
-carniceria:[["Carne Molida Kilo","Res - Ref: CAR01","$26.000","5","","🥩"]],
-ferreteria:[["Cemento Bulto","Argos - Ref: CEM50","$32.000","8","","🔨"]],
-comidas:[["Empanadas x5","Caseras - Ref: EMP5","$10.000","15","","🥟"]],
-calzados:[["Tenis Blancos","Nike Air - Ref: NK-AIR-90","$120.000","5","38,39,40","👟"]]
-};
-function getData(){let d=localStorage.getItem('vitrina_admin_v3'); if(!d){localStorage.setItem('vitrina_admin_v3',JSON.stringify(DEFAULT)); return JSON.parse(JSON.stringify(DEFAULT));} return JSON.parse(d);}
-function saveData(d){localStorage.setItem('vitrina_admin_v3',JSON.stringify(d));}
+const DEFAULT={farmacia:[],verduleria:[],carniceria:[],ferreteria:[],comidas:[],calzados:[]};
+function getData(){let d=localStorage.getItem('vitrina_admin_real'); if(!d){localStorage.setItem('vitrina_admin_real',JSON.stringify(DEFAULT)); return JSON.parse(JSON.stringify(DEFAULT));} return JSON.parse(d);}
+function saveData(d){localStorage.setItem('vitrina_admin_real',JSON.stringify(d));}
 function entrar(){if(document.getElementById('clave').value==='1234'){document.getElementById('login').classList.add('oculto');document.getElementById('panel').classList.remove('oculto');mostrar();}else{alert('Clave incorrecta, brot. Es 1234');}}
-let fotoTemp=""; let iaDatos={nombre:"",ref:"",precio:""};
-function procesarFoto(input){
+let fotoTemp=""; let fotoBase64="";
+
+async function procesarFotoReal(input){
   let f=input.files[0]; if(!f) return;
-  let r=new FileReader(); r.onload=e=>{
+  let apiKey=document.getElementById('apiKey').value.trim();
+  if(!apiKey){alert('Brot, primero pega tu clave de IA arriba, brot. Sin eso no puede leer, brot.'); return;}
+  localStorage.setItem('gemini_key',apiKey);
+
+  let r=new FileReader(); r.onload=async e=>{
     fotoTemp=e.target.result;
+    fotoBase64=fotoTemp.split(',')[1];
     document.getElementById('previewNuevo').src=fotoTemp;
     document.getElementById('iaBox').classList.remove('oculto');
-    document.getElementById('iaTexto').innerHTML="🤖 Analizando foto... buscando nombre, referencia y precio...";
-    setTimeout(()=>{
-      let cat=document.getElementById('catSelect').value;
-      // IA SIMULADA INTELIGENTE: busca en tu historial si ya vendiste algo parecido
-      let data=getData(); let lista=data[cat]||[];
-      // Sugerencias base por categoría
-      let base={farmacia:{nombre:"Medicamento",ref:"Genfar - Ref: ",precio:"$4.000"},verduleria:{nombre:"Verdura / Fruta",ref:"Fresca - Ref: ",precio:"$4.500"},carniceria:{nombre:"Carne",ref:"Res - Ref: ",precio:"$26.000"},ferreteria:{nombre:"Herramienta",ref:"Ferretería - Ref: ",precio:"$30.000"},comidas:{nombre:"Comida",ref:"Casera - Ref: ",precio:"$10.000"},calzados:{nombre:"Tenis Nike Air",ref:"Nike Air - Ref: NK-AIR-90",precio:"$120.000"}};
-      let s=base[cat];
-      // Si ya hay productos en esa categoría, la IA usa el precio promedio como sugerencia
-      if(lista.length>0){
-        // Usa el último producto como referencia de precio
-        let ultimo=lista[lista.length-1];
-        s={nombre:ultimo[0],ref:ultimo[1],precio:ultimo[2]};
-        document.getElementById('iaTexto').innerHTML=`<b>Nombre:</b> ${s.nombre}<br><b>Referencia:</b> ${s.ref}<br><b>Precio sugerido:</b> ${s.precio} <i>(es el precio que usaste la vez pasada, brot)</i><br><b>Cantidad:</b> ¿Cuántos hay?`;
-      } else {
-        document.getElementById('iaTexto').innerHTML=`<b>Nombre:</b> ${s.nombre}<br><b>Referencia:</b> ${s.ref}<br><b>Precio sugerido:</b> ${s.precio} <i>(precio promedio de ${cat}, brot)</i><br><b>Cantidad:</b> ¿Cuántos hay?`;
-      }
-      iaDatos=s;
-    },1000);
+    document.getElementById('iaTexto').innerHTML="🤖 Leyendo etiqueta... Dame 3 segundos, brot...";
+
+    try{
+      // Llamado a Gemini - el cerebro que lee como yo
+      let res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({
+          contents:[{parts:[
+            {text:"Eres el asistente de una tienda de barrio en Colombia. Mira esta foto de un producto y responde SOLO en este formato exacto, sin explicaciones extra:\nNOMBRE: [nombre completo del producto, marca y presentación, ejemplo: Acetaminofén 120mg/5ml Suspensión 60ml]\nREFERENCIA: [marca - contenido - presentación, ejemplo: Genfar - 120mg/5ml - 60ml]\nPRECIO_SUGERIDO: [precio aproximado en pesos colombianos, ejemplo: $8.500, basado en precio típico en droguería de barrio en Colombia. Si no lo sabes, pon un precio promedio]\nSi no puedes leer la etiqueta, di NOMBRE: No se pudo leer"},
+            {inline_data:{mime_type:"image/jpeg",data:fotoBase64}}
+          ]}]
+        })
+      });
+      let data=await res.json();
+      let texto=data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      console.log(texto);
+      // Extraer los 3 datos
+      let nombre=(texto.match(/NOMBRE:\s*(.*)/i)||[])[1]||"";
+      let ref=(texto.match(/REFERENCIA:\s*(.*)/i)||[])[1]||"";
+      let precio=(texto.match(/PRECIO_SUGERIDO:\s*(.*)/i)||[])[1]||"";
+      document.getElementById('nuevoNombre').value=nombre.trim();
+      document.getElementById('nuevoRef').value=ref.trim();
+      document.getElementById('nuevoPrecio').value=precio.trim();
+      document.getElementById('iaTexto').innerHTML=`<b>✅ LA IA LEYÓ:</b><br><b>Nombre:</b> ${nombre}<br><b>Referencia:</b> ${ref}<br><b>Precio sugerido:</b> ${precio}<br><br>Si está mal, corrígelo abajo, brot. Si está bien, solo pon ¿Cuántos hay?`;
+      document.getElementById('nuevoCantidad').focus();
+    }catch(err){
+      document.getElementById('iaTexto').innerHTML="❌ Brot, no pudo leer. Revisa que la clave esté bien y que tengas internet, brot. Error: "+err.message;
+    }
   }; r.readAsDataURL(f);
 }
-function aceptarIA(){
-  document.getElementById('nuevoNombre').value=iaDatos.nombre;
-  document.getElementById('nuevoRef').value=iaDatos.ref;
-  document.getElementById('nuevoPrecio').value=iaDatos.precio;
-  alert('Listo, brot! La IA puso nombre, referencia y precio. Solo pon ¿Cuántos hay? y dale SUBIR.');
-}
+// Cargar clave guardada
+window.onload=()=>{let k=localStorage.getItem('gemini_key'); if(k) document.getElementById('apiKey').value=k;};
+
 function mostrar(){
   let cat=document.getElementById('catSelect').value; let data=getData();
   let buscar=(document.getElementById('buscarAdmin').value||"").toLowerCase();
@@ -125,8 +132,7 @@ function mostrar(){
   lista.forEach((p,i)=>{
     if(!p[0].toLowerCase().includes(buscar)) return;
     let img=p[5]&&p[5].startsWith('data:image')?`<img src="${p[5]}">`:`<div style="width:80px;height:80px;background:#333;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:35px">${p[5]||'📦'}</div>`;
-    h+=`<div class="card">${img}<div><h4>${p[0]}</h4><p>Ref: ${p[1]}<br>Precio: ${p[2]} | Cant: ${p[3]||1} ${p[4]?`| Talla: ${p[4]}`:""}</p>
-    <button class="rojo" onclick="borrar(${i})">🗑️ BORRAR</button></div></div>`;
+    h+=`<div class="card">${img}<div><h4>${p[0]}</h4><p>Ref: ${p[1]}<br>Precio: ${p[2]} | Cant: ${p[3]||1} ${p[4]?`| Talla: ${p[4]}`:""}</p><button class="rojo" onclick="borrar(${i})">🗑️ BORRAR</button></div></div>`;
   });
   document.getElementById('lista').innerHTML=h||"<p>No hay productos.</p>";
 }
@@ -142,7 +148,7 @@ function agregar(){
   data[cat].push([n,ref,p,c,t,fotoTemp||"📦"]);
   saveData(data);
   document.getElementById('nuevoNombre').value="";document.getElementById('nuevoRef').value="";document.getElementById('nuevoPrecio').value="";document.getElementById('nuevoCantidad').value="";document.getElementById('nuevoTalla').value="";document.getElementById('previewNuevo').src="";fotoTemp="";document.getElementById('iaBox').classList.add('oculto');
-  alert('¡Subido, brot! Con referencia '+ref+' y precio '+p+' y cantidad '+c);
+  alert('¡Subido, brot! '+n+' - '+p+' - Cant: '+c);
   mostrar();
 }
 </script>
