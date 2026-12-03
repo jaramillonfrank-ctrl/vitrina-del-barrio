@@ -42,7 +42,6 @@ img{width:100%;border-radius:10px;margin-top:10px}
 </div>
 
 <script>
-// Cargar clave guardada al abrir
 window.onload=function(){
   let k=localStorage.getItem('gemini_key');
   if(k){ document.getElementById('apiKey').value=k; }
@@ -62,12 +61,16 @@ async function procesarFotoReal(event){
     document.getElementById('status').innerText='🤖 Leyendo con IA... espera 3 seg...';
     let base64=e.target.result.split(',')[1];
     try{
-      let res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key='+apiKey,{
+      let res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key='+apiKey,{
         method:'POST',
         headers:{'Content-Type':'application/json'},
         body:JSON.stringify({contents:[{parts:[{text:"Lee esta foto de un producto de tienda. Devuelve SOLO un JSON así: {\"nombre\":\"\",\"ref\":\"\",\"precio\":0,\"desc\":\"\"}. Si no ves precio, pon 0. Nombre corto y comercial."},{inline_data:{mime_type:file.type,data:base64}}]}]})
       });
       let data=await res.json();
+      if(data.error){
+        document.getElementById('status').innerText='❌ Error Google: '+data.error.message;
+        return;
+      }
       let texto=data.candidates[0].content.parts[0].text;
       texto=texto.replace(/```json|```/g,'').trim();
       let j=JSON.parse(texto);
