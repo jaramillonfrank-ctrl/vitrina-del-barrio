@@ -1,57 +1,25 @@
 <!DOCTYPE html>
 <html lang="es">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Vitrina del Barrio</title>
-<style>
-body{font-family:Arial;background:#f8f8f8;padding:12px}
-.card{background:white;padding:14px;border-radius:12px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.1)}
-input,select{width:100%;padding:12px;margin:6px 0;border:1px solid #ccc;border-radius:10px;box-sizing:border-box;font-size:16px}
-button{width:100%;padding:13px;border:none;border-radius:10px;background:#25D366;color:white;font-weight:bold;font-size:16px;margin:6px 0}
-.btn-dark{background:#333}
-img{width:100%;border-radius:10px}
-.precio{color:#25D366;font-weight:bold;font-size:20px}
-.small{font-size:12px;color:#666}
-</style>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Vitrina del Barrio</title>
+<style>body{font-family:Arial;background:#f8f8f8;padding:12px}.card{background:white;padding:14px;border-radius:12px;margin-bottom:12px}input{width:100%;padding:12px;margin:6px 0;border:1px solid #ccc;border-radius:10px;box-sizing:border-box}button{width:100%;padding:13px;border:none;border-radius:10px;background:#25D366;color:white;font-weight:bold;font-size:16px}.precio{color:#25D366;font-weight:bold;font-size:20px}img{width:100%;border-radius:10px}</style>
 </head>
 <body>
 <h2>🏪 Vitrina del Barrio</h2>
-<input id="buscar" placeholder="Buscar: benzo..." oninput="mostrar()">
-<select id="filtroTienda" onchange="mostrar()"><option value="">Todas las tiendas</option></select>
-<p id="conteo" class="small"></p>
-<div id="lista"></div>
-<button onclick="location.href='admin.html'">🛠️ IR AL ADMIN</button>
-<button class="btn-dark" onclick="pedir()">💬 PEDIR POR WHATSAPP</button>
-
+<input id="buscar" placeholder="Buscar..." oninput="mostrar()">
+<p id="conteo"></p><div id="lista"></div>
 <script>
-function getProductos(){
-  try{ return JSON.parse(localStorage.getItem('productos')||'[]'); }catch(e){ return []; }
-}
+let BIN_ID="0b95ad94007b8eeba582";
+let productos=[];
+async function cargar(){ try{ let r=await fetch('https://api.npoint.io/'+BIN_ID); productos=await r.json(); if(!Array.isArray(productos)) productos=[]; }catch(e){ productos=[]; } mostrar(); }
 function mostrar(){
-  let arr=getProductos();
   let q=(document.getElementById('buscar').value||'').toLowerCase();
-  let f=arr.filter(p=>(p.nombre||'').toLowerCase().includes(q));
-  document.getElementById('conteo').innerText='Productos guardados en este navegador: '+arr.length+' - Si dice 0, abre esto en Safari, no en WhatsApp, brot.';
-  if(f.length==0){
-    document.getElementById('lista').innerHTML='<p style="text-align:center">No hay productos, brot.<br>Abre esto en Safari, brot, donde guardaste, brot.</p>';
-    return;
-  }
-  document.getElementById('lista').innerHTML=f.map(p=>`
-    <div class="card">
-      ${p.foto?`<img src="${p.foto}">`:''}
-      <b>${p.nombre}</b><br>
-      <span class="small">${p.desc||''}</span><br>
-      <span class="precio">$${p.precio||''}</span><br>
-      <span class="small">Stock: ${p.stock||''} | Ref: ${p.ref||''}</span>
-    </div>`).join('');
+  let f=productos.filter(p=>(p.nombre||'').toLowerCase().includes(q));
+  let v={}; f=f.filter(p=>{ let k=(p.nombre||'').toLowerCase().trim(); if(v[k]) return false; v[k]=1; return true; });
+  document.getElementById('conteo').innerText='Productos: '+f.length;
+  if(f.length==0){ document.getElementById('lista').innerHTML='<p>No hay productos, brot. Guarda uno en el ADMIN, brot.</p>'; return; }
+  document.getElementById('lista').innerHTML=f.map(p=>`<div class="card">${p.foto?`<img src="${p.foto}">`:''}<b>${p.nombre}</b><br>${p.desc||''}<br><span class="precio">$${p.precio}</span></div>`).join('');
 }
-function pedir(){
-  let arr=getProductos();
-  let texto='Hola, quiero pedir: '+arr.map(p=>p.nombre).join(', ');
-  window.open('https://wa.me/573000000000?text='+encodeURIComponent(texto));
-}
-mostrar();
+cargar();
 </script>
 </body>
 </html>
