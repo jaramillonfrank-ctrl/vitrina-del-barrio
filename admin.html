@@ -47,7 +47,7 @@ img{width:100%;border-radius:10px;margin-top:10px}
 <button class="btn-dark" onclick="cargarNube()">🔄 Recargar</button>
 </div>
 <script>
-let BIN_ID="0b95ad94007b8eeba582"; let NUBE='https://api.npoint.io/'; let MODO='agregar'; let DETECTADO=null; let MODELO_BUENO=null;
+let BIN_ID="0b95ad94007b8eeba582"; let NUBE='https://api.npoint.io/'; let MODO='agregar'; let DETECTADO=null;
 function setModo(m){ MODO=m; document.getElementById('btnAgregar').classList.toggle('activo',m==='agregar'); document.getElementById('btnVendido').classList.toggle('activo',m==='vendido'); document.getElementById('modoTxt').innerText='Modo: '+(m==='agregar'?'AGREGAR':'MARCAR VENDIDO'); document.getElementById('formAgregar').style.display=m==='agregar'?'block':'none'; document.getElementById('formVendido').style.display=m==='vendido'?'block':'none'; }
 window.onload=function(){ try{let k=localStorage.getItem('gemini_key'); if(k) document.getElementById('apiKey').value=k;}catch(e){} cargarNube(); };
 async function cargarNube(){ try{ let r=await fetch(NUBE+BIN_ID+'?t='+Date.now()); let arr=await r.json(); if(!Array.isArray(arr)) arr=[]; window._p=arr; window._c=true; document.getElementById('total').innerText=arr.length; document.getElementById('msg').innerText='✅ Cargado: '+arr.length; document.getElementById('lista').innerHTML=arr.map((p,i)=>`<p>${p.vendido?'🔴 VENDIDO':'✅'} ${p.nombre} - $${p.precio} <button style="width:auto;padding:4px 8px;background:#333" onclick="quitarVendido(${i})">Quitar vendido</button></p>`).join(''); }catch(e){ document.getElementById('msg').innerText='❌ Error nube'; } }
@@ -57,41 +57,63 @@ async function confirmarVendido(){ if(!DETECTADO){alert('Primero toma foto, brot
 async function quitarVendido(i){ let a=window._p||[]; a[i].vendido=false; await subir(a); cargarNube(); }
 function achicar(file,cb){ let r=new FileReader(); r.onload=function(e){ let img=new Image(); img.onload=function(){ let c=document.createElement('canvas'); let max=800,w=img.width,h=img.height; if(w>max){h=h*max/w;w=max;} c.width=w;c.height=h; c.getContext('2d').drawImage(img,0,0,w,h); cb(c.toDataURL('image/jpeg',0.7)); }; img.src=e.target.result; }; r.readAsDataURL(file); }
 function buscarParecido(nombreIA){ let a=window._p||[]; let n=(nombreIA||'').toLowerCase(); let mejor=null,mp=0; a.forEach(p=>{ let pn=(p.nombre||'').toLowerCase(); let pal=n.split(' ').filter(w=>w.length>3); let pts=0; pal.forEach(w=>{ if(pn.includes(w)) pts++; }); if(pts>mp){mp=pts;mejor=p;} }); return mejor; }
-async function probarClave(){ let key=document.getElementById('apiKey').value.trim(); if(!key){ document.getElementById('testKey').innerText='Brot, pega la clave primero'; return; } document.getElementById('testKey').innerText='Probando...'; try{ let r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?key='+key); let d=await r.json(); if(d.error){ document.getElementById('testKey').innerText='❌ Clave mala: '+d.error.message; } else { let buenos=d.models.filter(m=>m.supportedGenerationMethods && m.supportedGenerationMethods.includes('generateContent')); document.getElementById('testKey').innerText='✅ Clave SÍ sirve, brot. Modelos: '+d.models.length+' | Para usar: '+buenos.length+' | Ejemplo: '+(buenos[0]?buenos[0].name:''); } }catch(e){ document.getElementById('testKey').innerText='❌ No conecta: '+e.message; } }
-// ESTA ES LA CLAVE, BROT: busca el modelo que SÍ tienes, no adivina
-async function conseguirModelo(key){
-  if(MODELO_BUENO) return MODELO_BUENO;
+async function probarClave(){ let key=document.getElementById('apiKey').value.trim(); if(!key){ document.getElementById('testKey').innerText='Brot, pega la clave primero'; return; } document.getElementById('testKey').innerText='Probando...'; try{ let r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?key='+key); let d=await r.json(); if(d.error){ document.getElementById('testKey').innerText='❌ Clave mala: '+d.error.message; } else { document.getElementById('testKey').innerText='✅ Clave SÍ sirve, brot. Modelos: '+d.models.length; } }catch(e){ document.getElementById('testKey').innerText='❌ No conecta: '+e.message; } }
+
+// BROT, ESTA ES LA CORRECCIÓN: saca los de voz, audio, tts, etc. Solo los que ven fotos
+function esModeloVision(m){
+  let n=(m.name||'').toLowerCase();
+  if(!m.supportedGenerationMethods || !m.supportedGenerationMethods.includes('generateContent')) return false;
+  // Sacar los que NO ven fotos, brot
+  if(n.includes('tts') || n.includes('audio') || n.includes('embedding') || n.includes('image-generation') || n.includes('imagen') || n.includes('live') || n.includes('preview-tts') || n.includes('robotics') || n.includes('veo')) return false;
+  // Debe ser gemini y flash o pro, brot
+  if(!n.includes('gemini')) return false;
+  if(n.includes('flash') || n.includes('pro')) return true;
+  return false;
+}
+async function conseguirModelosVision(key){
   let r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?key='+key);
-  let d=await r.json();
-  if(d.error) throw new Error(d.error.message);
-  let lista=d.models.filter(m=>m.supportedGenerationMethods && m.supportedGenerationMethods.includes('generateContent'));
-  // preferir flash, brot, que es rápido
-  let pref=lista.find(m=>m.name.includes('flash')) || lista[0];
-  MODELO_BUENO=pref.name; // viene como "models/gemini-xxx"
-  return MODELO_BUENO;
+  let d=await r.json(); if(d.error) throw new Error(d.error.message);
+  let lista=d.models.filter(esModeloVision);
+  // Ordenar: primero los normales, sin preview, brot
+  lista.sort((a,b)=>{
+    let an=a.name, bn=b.name;
+    let aPrev=an.includes('preview')?1:0, bPrev=bn.includes('preview')?1:0;
+    if(aPrev!==bPrev) return aPrev-bPrev;
+    // preferir 2.5-flash, luego 2.0-flash, luego lite
+    let orden=(x)=>{ if(x.includes('2.5-flash') && !x.includes('lite')) return 0; if(x.includes('2.0-flash') && !x.includes('lite')) return 1; if(x.includes('flash-lite')) return 2; return 3; };
+    return orden(an)-orden(bn);
+  });
+  return lista.map(m=>m.name.replace('models/',''));
 }
 async function llamarIA(key,b64){
-  try{
-    let modelo=await conseguirModelo(key);
-    let nombreModelo=modelo.replace('models/','');
-    document.getElementById('status').innerText='🤖 Usando: '+nombreModelo+' ...';
-    let res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+nombreModelo+':generateContent?key='+key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:"Lee esta foto de farmacia. Devuelve SOLO JSON: {\"nombre\":\"nombre completo\",\"precio\":0,\"desc\":\"descripcion corta\"}"},{inlineData:{mimeType:'image/jpeg',data:b64}}]}]})});
-    let d=await res.json();
-    if(d.candidates && d.candidates[0]){ let t=d.candidates[0].content.parts[0].text.replace(/```json|```/g,'').trim(); return {ok:true, data:JSON.parse(t)}; }
-    return {ok:false, error: d.error ? d.error.message : 'Sin respuesta'};
-  }catch(e){ return {ok:false, error:e.message}; }
+  let modelos=await conseguirModelosVision(key);
+  if(!modelos.length) return {ok:false, error:'No tienes ningún modelo de visión, brot'};
+  let ultimoError='';
+  for(let modelo of modelos.slice(0,5)){
+    try{
+      document.getElementById('status').innerText='🤖 Probando: '+modelo+' ...';
+      let res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+modelo+':generateContent?key='+key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:"Lee esta foto de farmacia. Devuelve SOLO JSON: {\"nombre\":\"nombre completo\",\"precio\":0,\"desc\":\"descripcion corta\"}"},{inlineData:{mimeType:'image/jpeg',data:b64}}]}]})});
+      let d=await res.json();
+      if(d.candidates && d.candidates[0]){ let t=d.candidates[0].content.parts[0].text.replace(/```json|```/g,'').trim(); return {ok:true, data:JSON.parse(t), modelo}; }
+      if(d.error) ultimoError=d.error.message;
+      // Si es que no soporta imagen, sigue con el siguiente, brot
+      if(ultimoError.toLowerCase().includes('modality') || ultimoError.toLowerCase().includes('not enabled')) continue;
+      if(ultimoError.toLowerCase().includes('not found')) continue;
+    }catch(e){ ultimoError=e.message; }
+  }
+  return {ok:false, error:ultimoError};
 }
 async function procesarFoto(ev){
   let file=ev.target.files[0]; if(!file) return; let key=document.getElementById('apiKey').value.trim();
   achicar(file, async function(chico){
     document.getElementById('preview').src=chico; document.getElementById('preview').style.display='block';
-    document.getElementById('status').innerText='🤖 Buscando modelo...';
+    document.getElementById('status').innerText='🤖 Buscando modelo que vea...';
     if(!key){ document.getElementById('status').innerText='⚠️ Sin clave, brot. Llena a mano.'; return; }
     let b64=chico.split(',')[1];
     let r=await llamarIA(key,b64);
     if(!r.ok){ document.getElementById('status').innerText='⚠️ Error: '+r.error; return; }
     let j=r.data;
-    if(MODO==='agregar'){ document.getElementById('nombre').value=j.nombre||''; document.getElementById('precio').value=j.precio||''; document.getElementById('desc').value=j.desc||''; document.getElementById('status').innerText='✅ Listo, brot. Revisa y dale GUARDAR.'; }
+    if(MODO==='agregar'){ document.getElementById('nombre').value=j.nombre||''; document.getElementById('precio').value=j.precio||''; document.getElementById('desc').value=j.desc||''; document.getElementById('status').innerText='✅ Listo con '+r.modelo+', brot. Revisa y dale GUARDAR.'; }
     else { let enc=buscarParecido(j.nombre); if(enc){ DETECTADO=enc.nombre; document.getElementById('detectado').innerText='🔴 '+enc.nombre+' - $'+enc.precio; document.getElementById('status').innerText='✅ Lo encontré, brot. Dale CONFIRMAR.'; } else { DETECTADO=j.nombre; document.getElementById('detectado').innerText='❓ '+j.nombre+' (no está en lista)'; document.getElementById('status').innerText='No lo encontré, brot.'; } }
   });
 }
