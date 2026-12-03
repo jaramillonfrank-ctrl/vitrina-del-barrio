@@ -7,31 +7,26 @@
 <style>
 body{font-family:Arial;background:#f0f0f0;padding:10px}
 .card{background:white;padding:15px;border-radius:12px;margin-bottom:12px}
-input,select{width:100%;padding:10px;margin:5px 0;border:1px solid #ccc;border-radius:8px;box-sizing:border-box}
+input,select,textarea{width:100%;padding:10px;margin:5px 0;border:1px solid #ccc;border-radius:8px;box-sizing:border-box}
 button{width:100%;padding:12px;border:none;border-radius:8px;background:#25D366;color:white;font-weight:bold;margin:5px 0;font-size:16px}
-.btn-blue{background:#007bff}.btn-dark{background:#333}
+.btn-blue{background:#007bff}.btn-dark{background:#333}.btn-orange{background:#ff9800}.btn-red{background:#e53935}
 img{width:100%;border-radius:10px;margin-top:10px}
 #preview{max-height:300px;object-fit:cover}
 .small{font-size:12px;color:#666}
-.aviso{background:#ffcccc;color:#a00;padding:10px;border-radius:8px;font-weight:bold;display:none}
 </style>
 </head>
 <body>
 <h2>📦 ADMIN - Agregar Producto</h2>
-<div id="avisoPrivada" class="aviso">⚠️ BROT, ESTÁS EN NAVEGACIÓN PRIVADA, POR ESO NO GUARDA. Sálte de privada y vuelve a abrir, brot.</div>
-
 <div class="card">
-<b>🔑 Clave de IA (Gemini - gratis)</b>
-<input id="apiKey" type="password" placeholder="Pega aquí tu clave..." oninput="localStorage.setItem('gemini_key', this.value)">
+<b>🔑 Clave de IA</b>
+<input id="apiKey" type="password" placeholder="Pega aquí tu clave..." oninput="try{localStorage.setItem('gemini_key', this.value)}catch(e){}">
 </div>
-
 <div class="card">
 <button class="btn-blue" onclick="document.getElementById('fileInput').click()">📸 TOMAR FOTO / SUBIR FOTO</button>
 <input type="file" id="fileInput" accept="image/*" capture="environment" style="display:none" onchange="procesarFotoReal(event)">
 <img id="preview" style="display:none">
 <p id="status">Esperando foto...</p>
 </div>
-
 <div class="card">
 <b>Nombre</b><input id="nombre" placeholder="Nombre del producto">
 <b>Referencia / Código</b><input id="ref" placeholder="REF-001">
@@ -39,90 +34,63 @@ img{width:100%;border-radius:10px;margin-top:10px}
 <b>Stock</b><input id="stock" type="number" value="1">
 <b>Descripción</b><input id="desc" placeholder="Descripción corta">
 <button onclick="guardar()">💾 GUARDAR PRODUCTO</button>
-<button class="btn-dark" onclick="location.reload()">🔄 Recargar</button>
 <p id="msgGuardar" style="font-weight:bold"></p>
 </div>
-
+<div class="card">
+<b>📋 Mis productos: <span id="total">0</span></b>
+<div id="lista"></div>
+<button class="btn-orange" onclick="limpiarDuplicados()">🧹 LIMPIAR DUPLICADOS</button>
+<button class="btn-red" onclick="borrarTodo()">🗑️ Borrar todo</button>
+</div>
 <script>
 window.onload=function(){
-  try{
-    localStorage.setItem('prueba','1');
-    localStorage.removeItem('prueba');
-  }catch(e){
-    document.getElementById('avisoPrivada').style.display='block';
-  }
-  let k=null;
-  try{ k=localStorage.getItem('gemini_key'); }catch(e){}
-  if(k){ document.getElementById('apiKey').value=k; }
+  try{ let k=localStorage.getItem('gemini_key'); if(k) document.getElementById('apiKey').value=k; }catch(e){}
+  mostrar();
 };
-
-function achicarFoto(file, callback){
-  let reader=new FileReader();
-  reader.onload=function(e){
-    let img=new Image();
-    img.onload=function(){
-      let canvas=document.createElement('canvas');
-      let max=800; let w=img.width, h=img.height;
-      if(w>max){ h=h*max/w; w=max; }
-      canvas.width=w; canvas.height=h;
-      canvas.getContext('2d').drawImage(img,0,0,w,h);
-      callback(canvas.toDataURL('image/jpeg',0.7));
-    };
-    img.src=e.target.result;
-  };
-  reader.readAsDataURL(file);
+function getArr(){ try{ return JSON.parse(localStorage.getItem('productos')||'[]'); }catch(e){ return []; } }
+function setArr(a){ localStorage.setItem('productos', JSON.stringify(a)); }
+function mostrar(){
+  let arr=getArr();
+  document.getElementById('total').innerText=arr.length;
+  document.getElementById('lista').innerHTML=arr.map((p,i)=>'<p>✅ '+p.nombre+' - $'+p.precio+' <button style="width:auto;padding:4px 8px;background:#e53935" onclick="borrarUno('+i+')">X</button></p>').join('');
 }
-
+function borrarUno(i){ let arr=getArr(); arr.splice(i,1); setArr(arr); mostrar(); }
+function limpiarDuplicados(){
+  let arr=getArr(); let vistos={}; let limpio=[];
+  arr.forEach(p=>{ let clave=(p.nombre||'').toLowerCase().trim(); if(!vistos[clave]){ vistos[clave]=1; limpio.push(p); } });
+  setArr(limpio); mostrar(); alert('✅ Listo, brot. Quedaron '+limpio.length+' sin repetir.');
+}
+function borrarTodo(){ if(confirm('¿Borrar todo, brot?')){ setArr([]); mostrar(); } }
+function achicarFoto(file, cb){
+  let r=new FileReader(); r.onload=function(e){ let img=new Image(); img.onload=function(){ let c=document.createElement('canvas'); let max=800,w=img.width,h=img.height; if(w>max){h=h*max/w;w=max;} c.width=w;c.height=h; c.getContext('2d').drawImage(img,0,0,w,h); cb(c.toDataURL('image/jpeg',0.7)); }; img.src=e.target.result; }; r.readAsDataURL(file);
+}
 async function procesarFotoReal(event){
-  let file=event.target.files[0];
-  if(!file) return;
-  let apiKey=document.getElementById('apiKey').value.trim();
-  if(!apiKey){ alert('Primero pega tu clave, brot'); return; }
-  try{ localStorage.setItem('gemini_key', apiKey); }catch(e){}
-  document.getElementById('status').innerText='📸 Achicando foto...';
+  let file=event.target.files[0]; if(!file) return;
+  let apiKey=document.getElementById('apiKey').value.trim(); if(!apiKey){alert('Primero pega tu clave, brot');return;}
+  try{localStorage.setItem('gemini_key',apiKey);}catch(e){}
   achicarFoto(file, async function(chico){
-    document.getElementById('preview').src=chico;
-    document.getElementById('preview').style.display='block';
-    document.getElementById('status').innerText='🤖 Leyendo con IA...';
+    document.getElementById('preview').src=chico; document.getElementById('preview').style.display='block';
+    document.getElementById('status').innerText='🤖 Leyendo...';
     let base64=chico.split(',')[1];
     try{
-      let res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key='+apiKey,{
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({contents:[{parts:[{text:"Lee esta foto. Devuelve SOLO JSON: {\"nombre\":\"\",\"ref\":\"\",\"precio\":0,\"desc\":\"\"}. Si no ves precio, pon 0."},{inline_data:{mime_type:'image/jpeg',data:base64}}]}]})
-      });
-      let data=await res.json();
-      if(data.error){ document.getElementById('status').innerText='❌ Error: '+data.error.message; return; }
-      let texto=data.candidates[0].content.parts[0].text.replace(/```json|```/g,'').trim();
-      let j=JSON.parse(texto);
-      document.getElementById('nombre').value=j.nombre||'';
-      document.getElementById('ref').value=j.ref||'';
-      document.getElementById('precio').value=j.precio||'';
-      document.getElementById('desc').value=j.desc||'';
+      let res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key='+apiKey,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:"Lee esta foto. Devuelve SOLO JSON: {\"nombre\":\"\",\"ref\":\"\",\"precio\":0,\"desc\":\"\"}. Si no ves precio, pon 0."},{inline_data:{mime_type:'image/jpeg',data:base64}}]}]})});
+      let data=await res.json(); if(data.error){document.getElementById('status').innerText='❌ '+data.error.message;return;}
+      let t=data.candidates[0].content.parts[0].text.replace(/```json|```/g,'').trim(); let j=JSON.parse(t);
+      document.getElementById('nombre').value=j.nombre||''; document.getElementById('ref').value=j.ref||''; document.getElementById('precio').value=j.precio||''; document.getElementById('desc').value=j.desc||'';
       document.getElementById('status').innerText='✅ ¡Listo! Dale GUARDAR';
-    }catch(err){ document.getElementById('status').innerText='❌ Error: '+err.message; }
+    }catch(err){document.getElementById('status').innerText='❌ '+err.message;}
   });
 }
-
 function guardar(){
-  let nombre=document.getElementById('nombre').value.trim();
-  if(!nombre){ alert('Brot, falta el nombre'); return; }
-  document.getElementById('msgGuardar').innerText='⏳ Guardando...';
-  try{
-    let p={nombre:nombre,ref:document.getElementById('ref').value,precio:document.getElementById('precio').value,stock:document.getElementById('stock').value,desc:document.getElementById('desc').value,foto:document.getElementById('preview').src||''};
-    let arr=JSON.parse(localStorage.getItem('productos')||'[]');
-    arr.push(p);
-    localStorage.setItem('productos', JSON.stringify(arr));
-    document.getElementById('msgGuardar').innerText='✅ GUARDADO: '+p.nombre+' - Ya puedes tomar otra foto, brot.';
-    alert('✅ Guardado: '+p.nombre);
-    document.getElementById('nombre').value='';
-    document.getElementById('precio').value='';
-    document.getElementById('desc').value='';
-    document.getElementById('preview').style.display='none';
-    document.getElementById('status').innerText='Listo, toma otra foto, brot.';
-  }catch(e){
-    document.getElementById('msgGuardar').innerText='❌ NO GUARDÓ: Estás en navegación privada, brot. Sálte de privada.';
-    alert('BROT, NO GUARDÓ PORQUE ESTÁS EN NAVEGACIÓN PRIVADA. Sálte de privada y vuelve a entrar, brot.');
-  }
+  let nombre=document.getElementById('nombre').value.trim(); if(!nombre){alert('Falta nombre, brot');return;}
+  let p={nombre:nombre,ref:document.getElementById('ref').value,precio:document.getElementById('precio').value,stock:document.getElementById('stock').value,desc:document.getElementById('desc').value,foto:document.getElementById('preview').src||''};
+  let arr=getArr();
+  // Si ya existe, lo actualiza, brot, no lo duplica
+  let idx=arr.findIndex(x=>(x.nombre||'').toLowerCase().trim()===nombre.toLowerCase().trim());
+  if(idx>=0){ arr[idx]=p; document.getElementById('msgGuardar').innerText='🔄 Actualizado: '+p.nombre+' - Ya existía, brot, no se duplicó.'; }
+  else{ arr.push(p); document.getElementById('msgGuardar').innerText='✅ GUARDADO: '+p.nombre; }
+  setArr(arr); mostrar(); alert('✅ Listo: '+p.nombre);
+  document.getElementById('nombre').value=''; document.getElementById('precio').value=''; document.getElementById('desc').value=''; document.getElementById('preview').style.display='none';
 }
 </script>
 </body>
