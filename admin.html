@@ -60,28 +60,37 @@ async function procesarFotoReal(event){
     document.getElementById('preview').style.display='block';
     document.getElementById('status').innerText='🤖 Leyendo con IA... espera 3 seg...';
     let base64=e.target.result.split(',')[1];
-    try{
-      let res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key='+apiKey,{
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({contents:[{parts:[{text:"Lee esta foto de un producto de tienda. Devuelve SOLO un JSON así: {\"nombre\":\"\",\"ref\":\"\",\"precio\":0,\"desc\":\"\"}. Si no ves precio, pon 0. Nombre corto y comercial."},{inline_data:{mime_type:file.type,data:base64}}]}]})
-      });
-      let data=await res.json();
-      if(data.error){
-        document.getElementById('status').innerText='❌ Error Google: '+data.error.message;
+
+    let modelos=['gemini-3.8-flash','gemini-2.5-flash','gemini-2.0-flash','gemini-1.5-flash'];
+    for(let modelo of modelos){
+      try{
+        document.getElementById('status').innerText='🤖 Probando con '+modelo+'...';
+        let res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+modelo+':generateContent?key='+apiKey,{
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({contents:[{parts:[{text:"Lee esta foto de un producto de tienda. Devuelve SOLO un JSON así: {\"nombre\":\"\",\"ref\":\"\",\"precio\":0,\"desc\":\"\"}. Si no ves precio, pon 0. Nombre corto y comercial."},{inline_data:{mime_type:file.type,data:base64}}]}]})
+        });
+        let data=await res.json();
+        if(data.error){
+          if(data.error.message.includes('high demand') || data.error.message.includes('overloaded') || data.error.message.includes('not available')){
+            continue;
+          } else {
+            document.getElementById('status').innerText='❌ Error Google: '+data.error.message;
+            return;
+          }
+        }
+        let texto=data.candidates[0].content.parts[0].text;
+        texto=texto.replace(/```json|```/g,'').trim();
+        let j=JSON.parse(texto);
+        document.getElementById('nombre').value=j.nombre||'';
+        document.getElementById('ref').value=j.ref||'';
+        document.getElementById('precio').value=j.precio||'';
+        document.getElementById('desc').value=j.desc||'';
+        document.getElementById('status').innerText='✅ ¡Listo con '+modelo+'! Revisa y dale GUARDAR';
         return;
-      }
-      let texto=data.candidates[0].content.parts[0].text;
-      texto=texto.replace(/```json|```/g,'').trim();
-      let j=JSON.parse(texto);
-      document.getElementById('nombre').value=j.nombre||'';
-      document.getElementById('ref').value=j.ref||'';
-      document.getElementById('precio').value=j.precio||'';
-      document.getElementById('desc').value=j.desc||'';
-      document.getElementById('status').innerText='✅ ¡Listo! Revisa y dale GUARDAR';
-    }catch(err){
-      document.getElementById('status').innerText='❌ Error IA: '+err.message+' Revisa tu clave.';
+      }catch(err){ continue; }
     }
+    document.getElementById('status').innerText='❌ Google está lleno ahorita, brot. Espera 1 minuto y vuelve a tomar la foto.';
   };
   reader.readAsDataURL(file);
 }
