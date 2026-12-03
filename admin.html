@@ -32,7 +32,7 @@ img{width:100%;border-radius:10px;margin-top:10px}
 <img id="preview" style="display:none"><p id="status">Esperando foto...</p>
 </div>
 <div class="card" id="formAgregar">
-<b>Nombre</b><input id="nombre" placeholder="Ej: Kalmina Gel Refrescante">
+<b>Nombre</b><input id="nombre" placeholder="Ej: Acetato de Aluminio">
 <b>Precio</b><input id="precio" type="number" placeholder="15000">
 <b>Stock</b><input id="stock" type="number" value="1">
 <b>Desc</b><input id="desc" placeholder="120 mL...">
@@ -57,32 +57,30 @@ async function confirmarVendido(){ if(!DETECTADO){alert('Primero toma foto, brot
 async function quitarVendido(i){ let a=window._p||[]; a[i].vendido=false; await subir(a); cargarNube(); }
 function achicar(file,cb){ let r=new FileReader(); r.onload=function(e){ let img=new Image(); img.onload=function(){ let c=document.createElement('canvas'); let max=800,w=img.width,h=img.height; if(w>max){h=h*max/w;w=max;} c.width=w;c.height=h; c.getContext('2d').drawImage(img,0,0,w,h); cb(c.toDataURL('image/jpeg',0.7)); }; img.src=e.target.result; }; r.readAsDataURL(file); }
 function buscarParecido(nombreIA){ let a=window._p||[]; let n=(nombreIA||'').toLowerCase(); let mejor=null,mp=0; a.forEach(p=>{ let pn=(p.nombre||'').toLowerCase(); let pal=n.split(' ').filter(w=>w.length>3); let pts=0; pal.forEach(w=>{ if(pn.includes(w)) pts++; }); if(pts>mp){mp=pts;mejor=p;} }); return mejor; }
-async function probarClave(){
-  let key=document.getElementById('apiKey').value.trim(); if(!key){ document.getElementById('testKey').innerText='Brot, pega la clave primero, brot'; return; }
-  document.getElementById('testKey').innerText='Probando...';
-  try{ let r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?key='+key); let d=await r.json(); if(d.error){ document.getElementById('testKey').innerText='❌ Clave mala, brot: '+d.error.message; } else { document.getElementById('testKey').innerText='✅ Clave SÍ sirve, brot. Modelos: '+d.models.length; } }catch(e){ document.getElementById('testKey').innerText='❌ No conecta: '+e.message; }
-}
+async function probarClave(){ let key=document.getElementById('apiKey').value.trim(); if(!key){ document.getElementById('testKey').innerText='Brot, pega la clave primero'; return; } document.getElementById('testKey').innerText='Probando...'; try{ let r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?key='+key); let d=await r.json(); if(d.error){ document.getElementById('testKey').innerText='❌ Clave mala: '+d.error.message; } else { document.getElementById('testKey').innerText='✅ Clave SÍ sirve, brot. Modelos: '+d.models.length; } }catch(e){ document.getElementById('testKey').innerText='❌ No conecta: '+e.message; } }
 async function llamarIA(key,b64){
   let modelos=['gemini-2.5-flash','gemini-2.0-flash','gemini-1.5-flash'];
+  let ultimoError='';
   for(let mod of modelos){
     try{
-      let res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+mod+':generateContent?key='+key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:"Lee esta foto de farmacia. Devuelve SOLO JSON: {\"nombre\":\"nombre completo\",\"precio\":0,\"desc\":\"descripcion corta\"}"},{inline_data:{mime_type:'image/jpeg',data:b64}}]}]})});
+      let res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+mod+':generateContent?key='+key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:"Lee esta foto de farmacia. Devuelve SOLO JSON: {\"nombre\":\"nombre completo\",\"precio\":0,\"desc\":\"descripcion corta\"}"},{inlineData:{mimeType:'image/jpeg',data:b64}}]}]})});
       let d=await res.json();
-      if(d.candidates && d.candidates[0]){ let t=d.candidates[0].content.parts[0].text.replace(/```json|```/g,'').trim(); return JSON.parse(t); }
-      if(d.error) console.log(mod, d.error.message);
-    }catch(e){ console.log(mod, e.message); }
+      if(d.candidates && d.candidates[0]){ let t=d.candidates[0].content.parts[0].text.replace(/```json|```/g,'').trim(); return {ok:true, data:JSON.parse(t)}; }
+      if(d.error) ultimoError=d.error.message;
+    }catch(e){ ultimoError=e.message; }
   }
-  return null;
+  return {ok:false, error:ultimoError};
 }
 async function procesarFoto(ev){
   let file=ev.target.files[0]; if(!file) return; let key=document.getElementById('apiKey').value.trim();
   achicar(file, async function(chico){
     document.getElementById('preview').src=chico; document.getElementById('preview').style.display='block';
-    document.getElementById('status').innerText='🤖 Reconociendo... probando modelos...';
-    if(!key){ document.getElementById('status').innerText='⚠️ Sin clave, brot. Llena a mano: Kalmina Gel Refrescante'; return; }
+    document.getElementById('status').innerText='🤖 Reconociendo...';
+    if(!key){ document.getElementById('status').innerText='⚠️ Sin clave, brot. Llena a mano.'; return; }
     let b64=chico.split(',')[1];
-    let j=await llamarIA(key,b64);
-    if(!j){ document.getElementById('status').innerText='⚠️ IA falló con los 3 modelos, brot. Dale a PROBAR CLAVE. Mientras, llena a mano, brot.'; return; }
+    let r=await llamarIA(key,b64);
+    if(!r.ok){ document.getElementById('status').innerText='⚠️ Error real: '+r.error; return; }
+    let j=r.data;
     if(MODO==='agregar'){ document.getElementById('nombre').value=j.nombre||''; document.getElementById('precio').value=j.precio||''; document.getElementById('desc').value=j.desc||''; document.getElementById('status').innerText='✅ Listo, brot. Revisa y dale GUARDAR.'; }
     else { let enc=buscarParecido(j.nombre); if(enc){ DETECTADO=enc.nombre; document.getElementById('detectado').innerText='🔴 '+enc.nombre+' - $'+enc.precio; document.getElementById('status').innerText='✅ Lo encontré, brot. Dale CONFIRMAR.'; } else { DETECTADO=j.nombre; document.getElementById('detectado').innerText='❓ '+j.nombre+' (no está en lista)'; document.getElementById('status').innerText='No lo encontré, brot.'; } }
   });
