@@ -21,7 +21,7 @@ img{width:100%;border-radius:10px;margin-top:10px}
 <div class="card">
 <b>🔑 Clave de IA (Gemini - gratis)</b>
 <input id="apiKey" type="password" placeholder="Pega aquí tu clave..." oninput="localStorage.setItem('gemini_key', this.value)">
-<p class="small">La clave se guarda solo en tu celular. No la compartas. Ahora está oculta con punticos.</p>
+<p class="small">Se guarda solo en tu celular.</p>
 </div>
 
 <div class="card">
@@ -46,7 +46,26 @@ window.onload=function(){
   let k=localStorage.getItem('gemini_key');
   if(k){ document.getElementById('apiKey').value=k; }
 };
-function esperar(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+// Achica la foto, brot, para que sí quepa y vaya rápido
+function achicarFoto(file, callback){
+  let reader=new FileReader();
+  reader.onload=function(e){
+    let img=new Image();
+    img.onload=function(){
+      let canvas=document.createElement('canvas');
+      let max=800;
+      let w=img.width, h=img.height;
+      if(w>max){ h=h*max/w; w=max; }
+      canvas.width=w; canvas.height=h;
+      canvas.getContext('2d').drawImage(img,0,0,w,h);
+      let chico=canvas.toDataURL('image/jpeg',0.7);
+      callback(chico);
+    };
+    img.src=e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
 
 async function procesarFotoReal(event){
   let file=event.target.files[0];
@@ -54,59 +73,66 @@ async function procesarFotoReal(event){
   let apiKey=document.getElementById('apiKey').value.trim();
   if(!apiKey){ alert('Primero pega tu clave de IA arriba, brot'); return; }
   localStorage.setItem('gemini_key', apiKey);
-  let reader=new FileReader();
-  reader.onload=async function(e){
-    document.getElementById('preview').src=e.target.result;
-    document.getElementById('preview').style.display='block';
-    let base64=e.target.result.split(',')[1];
+  document.getElementById('status').innerText='📸 Achicando foto...';
 
-    // El que Google te pidió primero, brot
-    let modelos=['gemini-3.5-flash-lite','gemini-3.8-flash','gemini-2.5-flash-lite','gemini-2.0-flash'];
-    for(let modelo of modelos){
-      try{
-        document.getElementById('status').innerText='🤖 Probando '+modelo+'...';
-        let res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+modelo+':generateContent?key='+apiKey,{
-          method:'POST',
-          headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({contents:[{parts:[{text:"Lee esta foto de un producto de tienda. Devuelve SOLO un JSON así: {\"nombre\":\"\",\"ref\":\"\",\"precio\":0,\"desc\":\"\"}. Si no ves precio, pon 0. Nombre corto y comercial."},{inline_data:{mime_type:file.type,data:base64}}]}]})
-        });
-        let data=await res.json();
-        if(data.error){
-          document.getElementById('status').innerText='⏳ '+modelo+' no sirvió, probando otro...';
-          await esperar(1500);
-          continue;
-        }
-        let texto=data.candidates[0].content.parts[0].text;
-        texto=texto.replace(/```json|```/g,'').trim();
-        let j=JSON.parse(texto);
-        document.getElementById('nombre').value=j.nombre||'';
-        document.getElementById('ref').value=j.ref||'';
-        document.getElementById('precio').value=j.precio||'';
-        document.getElementById('desc').value=j.desc||'';
-        document.getElementById('status').innerText='✅ ¡Listo con '+modelo+'! Dale GUARDAR';
+  achicarFoto(file, async function(chico){
+    document.getElementById('preview').src=chico;
+    document.getElementById('preview').style.display='block';
+    document.getElementById('status').innerText='🤖 Leyendo con IA... 3 segundos...';
+    let base64=chico.split(',')[1];
+    try{
+      let res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key='+apiKey,{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({contents:[{parts:[{text:"Lee esta foto. Devuelve SOLO JSON: {\"nombre\":\"\",\"ref\":\"\",\"precio\":0,\"desc\":\"\"}. Si no ves precio, pon 0."},{inline_data:{mime_type:'image/jpeg',data:base64}}]}]})
+      });
+      let data=await res.json();
+      if(data.error){
+        document.getElementById('status').innerText='❌ Error: '+data.error.message+' - Escribe a mano y guarda, brot.';
         return;
-      }catch(err){ await esperar(1000); }
+      }
+      let texto=data.candidates[0].content.parts[0].text;
+      texto=texto.replace(/```json|```/g,'').trim();
+      let j=JSON.parse(texto);
+      document.getElementById('nombre').value=j.nombre||'';
+      document.getElementById('ref').value=j.ref||'';
+      document.getElementById('precio').value=j.precio||'';
+      document.getElementById('desc').value=j.desc||'';
+      document.getElementById('status').innerText='✅ ¡Listo! Dale GUARDAR';
+    }catch(err){
+      document.getElementById('status').innerText='❌ Error: '+err.message;
     }
-    document.getElementById('status').innerText='❌ Google está lleno. Espera 2 min y dale otra vez. Mientras puedes escribir a mano.';
-  };
-  reader.readAsDataURL(file);
+  });
 }
 
 function guardar(){
-  let p={
-    nombre:document.getElementById('nombre').value,
-    ref:document.getElementById('ref').value,
-    precio:document.getElementById('precio').value,
-    stock:document.getElementById('stock').value,
-    desc:document.getElementById('desc').value,
-    foto:document.getElementById('preview').src||''
-  };
-  if(!p.nombre){ alert('Falta nombre'); return; }
-  let arr=JSON.parse(localStorage.getItem('productos')||'[]');
-  arr.push(p);
-  localStorage.setItem('productos', JSON.stringify(arr));
-  alert('Guardado: '+p.nombre);
-  location.reload();
+  let nombre=document.getElementById('nombre').value.trim();
+  if(!nombre){ alert('Brot, falta el nombre. Si la IA no lo llenó, escríbelo a mano: Benzoato de Bencilo'); return; }
+  try{
+    let p={
+      nombre:nombre,
+      ref:document.getElementById('ref').value,
+      precio:document.getElementById('precio').value,
+      stock:document.getElementById('stock').value,
+      desc:document.getElementById('desc').value,
+      foto:document.getElementById('preview').src||''
+    };
+    let arr=JSON.parse(localStorage.getItem('productos')||'[]');
+    arr.push(p);
+    localStorage.setItem('productos', JSON.stringify(arr));
+    alert('✅ Guardado: '+p.nombre);
+    document.getElementById('nombre').value='';
+    document.getElementById('precio').value='';
+    document.getElementById('preview').style.display='none';
+    document.getElementById('status').innerText='✅ Guardado. Toma otra foto.';
+  }catch(e){
+    // Si la foto es muy grande, guarda sin foto, brot
+    let p={nombre:nombre,ref:document.getElementById('ref').value,precio:document.getElementById('precio').value,stock:document.getElementById('stock').value,desc:document.getElementById('desc').value,foto:''};
+    let arr=JSON.parse(localStorage.getItem('productos')||'[]');
+    arr.push(p);
+    localStorage.setItem('productos', JSON.stringify(arr));
+    alert('✅ Guardado sin foto (foto muy pesada): '+p.nombre);
+  }
 }
 </script>
 </body>
