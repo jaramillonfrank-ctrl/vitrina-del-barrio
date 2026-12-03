@@ -21,7 +21,7 @@ img{width:100%;border-radius:10px;margin-top:10px}
 <div class="card">
 <b>🔑 Clave de IA (Gemini - gratis)</b>
 <input id="apiKey" placeholder="Pega aquí tu clave AIza..." oninput="localStorage.setItem('gemini_key', this.value)">
-<p class="small">La clave se guarda solo en tu celular. No la compartas. Si recargas, queda guardada.</p>
+<p class="small">La clave se guarda solo en tu celular. No la compartas.</p>
 </div>
 
 <div class="card">
@@ -47,6 +47,8 @@ window.onload=function(){
   if(k){ document.getElementById('apiKey').value=k; }
 };
 
+function esperar(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
 async function procesarFotoReal(event){
   let file=event.target.files[0];
   if(!file) return;
@@ -58,39 +60,38 @@ async function procesarFotoReal(event){
   reader.onload=async function(e){
     document.getElementById('preview').src=e.target.result;
     document.getElementById('preview').style.display='block';
-    document.getElementById('status').innerText='🤖 Leyendo con IA... espera 3 seg...';
     let base64=e.target.result.split(',')[1];
 
-    let modelos=['gemini-3.8-flash','gemini-2.5-flash','gemini-2.0-flash','gemini-1.5-flash'];
+    // Modelos livianos primero, brot, para que no se llene
+    let modelos=['gemini-2.5-flash-lite','gemini-2.0-flash-lite','gemini-2.5-flash','gemini-3.8-flash'];
     for(let modelo of modelos){
-      try{
-        document.getElementById('status').innerText='🤖 Probando con '+modelo+'...';
-        let res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+modelo+':generateContent?key='+apiKey,{
-          method:'POST',
-          headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({contents:[{parts:[{text:"Lee esta foto de un producto de tienda. Devuelve SOLO un JSON así: {\"nombre\":\"\",\"ref\":\"\",\"precio\":0,\"desc\":\"\"}. Si no ves precio, pon 0. Nombre corto y comercial."},{inline_data:{mime_type:file.type,data:base64}}]}]})
-        });
-        let data=await res.json();
-        if(data.error){
-          if(data.error.message.includes('high demand') || data.error.message.includes('overloaded') || data.error.message.includes('not available')){
+      for(let intento=1; intento<=2; intento++){
+        try{
+          document.getElementById('status').innerText='🤖 Probando '+modelo+' (intento '+intento+')... espera...';
+          let res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+modelo+':generateContent?key='+apiKey,{
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({contents:[{parts:[{text:"Lee esta foto de un producto de tienda. Devuelve SOLO un JSON así: {\"nombre\":\"\",\"ref\":\"\",\"precio\":0,\"desc\":\"\"}. Si no ves precio, pon 0. Nombre corto y comercial."},{inline_data:{mime_type:file.type,data:base64}}]}]})
+          });
+          let data=await res.json();
+          if(data.error){
+            document.getElementById('status').innerText='⏳ '+modelo+' lleno, probando otro...';
+            await esperar(2000);
             continue;
-          } else {
-            document.getElementById('status').innerText='❌ Error Google: '+data.error.message;
-            return;
           }
-        }
-        let texto=data.candidates[0].content.parts[0].text;
-        texto=texto.replace(/```json|```/g,'').trim();
-        let j=JSON.parse(texto);
-        document.getElementById('nombre').value=j.nombre||'';
-        document.getElementById('ref').value=j.ref||'';
-        document.getElementById('precio').value=j.precio||'';
-        document.getElementById('desc').value=j.desc||'';
-        document.getElementById('status').innerText='✅ ¡Listo con '+modelo+'! Revisa y dale GUARDAR';
-        return;
-      }catch(err){ continue; }
+          let texto=data.candidates[0].content.parts[0].text;
+          texto=texto.replace(/```json|```/g,'').trim();
+          let j=JSON.parse(texto);
+          document.getElementById('nombre').value=j.nombre||'';
+          document.getElementById('ref').value=j.ref||'';
+          document.getElementById('precio').value=j.precio||'';
+          document.getElementById('desc').value=j.desc||'';
+          document.getElementById('status').innerText='✅ ¡Listo con '+modelo+'! Dale GUARDAR';
+          return;
+        }catch(err){ await esperar(2000); }
+      }
     }
-    document.getElementById('status').innerText='❌ Google está lleno ahorita, brot. Espera 1 minuto y vuelve a tomar la foto.';
+    document.getElementById('status').innerText='❌ Google está lleno ahorita, brot. Espera 5 min y dale otra vez. Mientras, puedes escribir el nombre a mano y guardar.';
   };
   reader.readAsDataURL(file);
 }
