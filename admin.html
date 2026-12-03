@@ -2,121 +2,151 @@
 <html lang="es">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>ADMIN - Tienda</title>
 <style>
-body{font-family:Arial;background:#f0f0f0;padding:10px}
+body{font-family:Arial;background:#f0f0f0;padding:10px;margin:0}
 .card{background:white;padding:15px;border-radius:12px;margin-bottom:12px}
 input{width:100%;padding:11px;margin:5px 0;border:1px solid #ccc;border-radius:8px;box-sizing:border-box}
-button{width:100%;padding:14px;border:none;border-radius:10px;color:white;font-weight:bold;margin:6px 0;font-size:16px}
-.btn-green{background:#25D366}.btn-red{background:#e53935}.btn-blue{background:#007bff}.btn-dark{background:#333}
-.activo{outline:3px solid #000}
+button{width:100%;padding:14px;border:none;border-radius:10px;color:white;font-weight:bold;margin:6px 0;font-size:16px;cursor:pointer}
+.btn-green{background:#25D366}.btn-red{background:#e53935}.btn-blue{background:#007bff}.btn-dark{background:#333}.btn-orange{background:#ff9800}.btn-purple{background:#7c4dff}.btn-gray{background:#9e9e9e}
+.btn-big{padding:30px;font-size:24px;border-radius:16px}
 img{width:100%;border-radius:10px;margin-top:10px}
-#preview{max-height:300px;object-fit:cover}
+#preview,#previewV{max-height:300px;object-fit:cover}
+.caja{background:#e8f5e9;border:2px solid #25D366}
+.total{font-size:32px;font-weight:bold;color:#1b5e20;text-align:center}
+.venta{border-bottom:1px solid #eee;padding:8px 0;display:flex;justify-content:space-between}
+.dia{border:1px solid #ddd;border-radius:10px;padding:10px;margin:8px 0;background:#fafafa}
+.dia-head{display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.pantalla{display:none}.pantalla.activa{display:block}
 </style>
 </head>
 <body>
-<h2>📦 ADMIN</h2>
-<div class="card">
-<b>🔑 Clave IA</b><input id="apiKey" type="password" placeholder="Pega tu clave..." oninput="try{localStorage.setItem('gemini_key',this.value)}catch(e){}">
-<p style="font-size:12px">Nube: 0b95ad94007b8eeba582 - <span id="msg">Cargando...</span></p>
-<button class="btn-dark" style="padding:8px;font-size:13px" onclick="probarClave()">🔍 PROBAR SI LA CLAVE SIRVE</button>
-<p id="testKey" style="font-size:12px"></p>
+
+<!-- ============ PANTALLA 1: SOLO 2 OPCIONES, BROT ============ -->
+<div id="pantallaInicio" class="pantalla activa">
+  <h2 style="text-align:center">📦 MI TIENDA</h2>
+  <p style="text-align:center;color:#666">¿Qué quieres hacer, brot?</p>
+  <div class="card">
+    <button class="btn-green btn-big" onclick="irA('agregar')">➕<br>AGREGAR<br><span style="font-size:14px;font-weight:normal">Agregar producto nuevo</span></button>
+    <button class="btn-red btn-big" onclick="irA('vender')">🔴<br>VENDER<br><span style="font-size:14px;font-weight:normal">Marcar como vendido + Caja</span></button>
+  </div>
+  <div class="card">
+    <p style="text-align:center;margin:5px">💰 Caja de hoy: <b id="cajaInicio" style="color:#1b5e20;font-size:20px">$0</b></p>
+    <button class="btn-purple" onclick="irA('historial')">📒 VER REGISTRO DE CADA DÍA</button>
+    <button class="btn-dark" style="padding:8px;font-size:13px" onclick="probarClave()">🔍 PROBAR SI LA CLAVE SIRVE</button>
+    <p id="testKey" style="font-size:12px;text-align:center"></p>
+    <input id="apiKey" type="password" placeholder="🔑 Pega tu clave IA aquí..." oninput="try{localStorage.setItem('gemini_key',this.value)}catch(e){}">
+    <p style="font-size:11px;text-align:center;color:#888">Nube: <span id="msg">Cargando...</span> - <span id="total">0</span> productos</p>
+  </div>
 </div>
-<div class="card">
-<h3 style="margin:0">¿Qué quieres hacer, brot?</h3>
-<button id="btnAgregar" class="btn-green activo" onclick="setModo('agregar')">➕ AGREGAR PRODUCTO</button>
-<button id="btnVendido" class="btn-red" onclick="setModo('vendido')">🔴 MARCAR COMO VENDIDO</button>
-<p id="modoTxt" style="text-align:center;font-weight:bold">Modo: AGREGAR</p>
+
+<!-- ============ PANTALLA 2: AGREGAR, BROT ============ -->
+<div id="pantallaAgregar" class="pantalla">
+  <button class="btn-gray" onclick="irA('inicio')">⬅️ VOLVER</button>
+  <h2 style="text-align:center">➕ AGREGAR PRODUCTO</h2>
+  <div class="card">
+    <button class="btn-blue" onclick="document.getElementById('fileInput').click()">📸 TOMAR FOTO</button>
+    <input type="file" id="fileInput" accept="image/*" capture="environment" style="display:none" onchange="procesarFoto(event,'agregar')">
+    <img id="preview" style="display:none"><p id="status" style="text-align:center">Esperando foto...</p>
+  </div>
+  <div class="card">
+    <b>Nombre</b><input id="nombre" placeholder="Ej: Acetato de Aluminio">
+    <b>Precio</b><input id="precio" type="number" placeholder="15000">
+    <b>Stock</b><input id="stock" type="number" value="1">
+    <b>Desc</b><input id="desc" placeholder="120 mL...">
+    <button class="btn-green" onclick="guardarNube()">💾 GUARDAR PRODUCTO</button>
+  </div>
+  <div class="card"><b>📋 En la nube: <span id="total2">0</span></b><div id="lista"></div><button class="btn-dark" onclick="cargarNube()">🔄 Recargar</button></div>
 </div>
-<div class="card">
-<button class="btn-blue" onclick="document.getElementById('fileInput').click()">📸 TOMAR FOTO</button>
-<input type="file" id="fileInput" accept="image/*" capture="environment" style="display:none" onchange="procesarFoto(event)">
-<img id="preview" style="display:none"><p id="status">Esperando foto...</p>
+
+<!-- ============ PANTALLA 3: VENDER, BROT ============ -->
+<div id="pantallaVender" class="pantalla">
+  <button class="btn-gray" onclick="irA('inicio')">⬅️ VOLVER</button>
+  <h2 style="text-align:center">🔴 VENDER</h2>
+  <div class="card caja">
+    <h3 style="margin:0;text-align:center">💰 CAJA DE HOY - <span id="fechaHoy"></span></h3>
+    <div class="total" id="totalCaja">$0</div>
+    <p style="text-align:center;margin:5px">Vendidos hoy: <b id="cantVentas">0</b></p>
+    <div id="listaVentas"><p style="text-align:center;color:#777">Todavía no has vendido nada hoy, brot.</p></div>
+    <button class="btn-orange" onclick="cerrarCaja()">🧾 VER RESUMEN DE HOY</button>
+  </div>
+  <div class="card">
+    <button class="btn-blue" onclick="document.getElementById('fileInputV').click()">📸 TOMAR FOTO DEL PRODUCTO VENDIDO</button>
+    <input type="file" id="fileInputV" accept="image/*" capture="environment" style="display:none" onchange="procesarFoto(event,'vender')">
+    <img id="previewV" style="display:none"><p id="statusV" style="text-align:center">Esperando foto...</p>
+  </div>
+  <div class="card">
+    <b>Producto detectado:</b><p id="detectado" style="font-size:18px;font-weight:bold;text-align:center">Ninguno todavía, brot</p>
+    <button class="btn-red" onclick="confirmarVendido()">✅ CONFIRMAR VENDIDO</button>
+  </div>
 </div>
-<div class="card" id="formAgregar">
-<b>Nombre</b><input id="nombre" placeholder="Ej: Acetato de Aluminio">
-<b>Precio</b><input id="precio" type="number" placeholder="15000">
-<b>Stock</b><input id="stock" type="number" value="1">
-<b>Desc</b><input id="desc" placeholder="120 mL...">
-<button class="btn-green" onclick="guardarNube()">💾 GUARDAR PRODUCTO</button>
+
+<!-- ============ PANTALLA 4: HISTORIAL, BROT ============ -->
+<div id="pantallaHistorial" class="pantalla">
+  <button class="btn-gray" onclick="irA('inicio')">⬅️ VOLVER</button>
+  <h2 style="text-align:center">📒 REGISTRO DE CADA DÍA</h2>
+  <div class="card">
+    <p style="text-align:center">💰 Total de todos los días: <b id="totalHistorial" style="font-size:22px;color:#1b5e20">$0</b></p>
+    <div id="historial"></div>
+    <button class="btn-purple" onclick="verHistorialCompleto()">📋 VER TODO EL HISTORIAL</button>
+  </div>
 </div>
-<div class="card" id="formVendido" style="display:none">
-<b>Producto detectado:</b><p id="detectado" style="font-size:18px;font-weight:bold">Ninguno todavía, brot</p>
-<button class="btn-red" onclick="confirmarVendido()">✅ CONFIRMAR VENDIDO</button>
-</div>
-<div class="card">
-<b>📋 En la nube: <span id="total">0</span></b><div id="lista"></div>
-<button class="btn-dark" onclick="cargarNube()">🔄 Recargar</button>
-</div>
+
 <script>
-let BIN_ID="0b95ad94007b8eeba582"; let NUBE='https://api.npoint.io/'; let MODO='agregar'; let DETECTADO=null;
-function setModo(m){ MODO=m; document.getElementById('btnAgregar').classList.toggle('activo',m==='agregar'); document.getElementById('btnVendido').classList.toggle('activo',m==='vendido'); document.getElementById('modoTxt').innerText='Modo: '+(m==='agregar'?'AGREGAR':'MARCAR VENDIDO'); document.getElementById('formAgregar').style.display=m==='agregar'?'block':'none'; document.getElementById('formVendido').style.display=m==='vendido'?'block':'none'; }
-window.onload=function(){ try{let k=localStorage.getItem('gemini_key'); if(k) document.getElementById('apiKey').value=k;}catch(e){} cargarNube(); };
-async function cargarNube(){ try{ let r=await fetch(NUBE+BIN_ID+'?t='+Date.now()); let arr=await r.json(); if(!Array.isArray(arr)) arr=[]; window._p=arr; window._c=true; document.getElementById('total').innerText=arr.length; document.getElementById('msg').innerText='✅ Cargado: '+arr.length; document.getElementById('lista').innerHTML=arr.map((p,i)=>`<p>${p.vendido?'🔴 VENDIDO':'✅'} ${p.nombre} - $${p.precio} <button style="width:auto;padding:4px 8px;background:#333" onclick="quitarVendido(${i})">Quitar vendido</button></p>`).join(''); }catch(e){ document.getElementById('msg').innerText='❌ Error nube'; } }
+let BIN_ID="0b95ad94007b8eeba582"; let NUBE='https://api.npoint.io/'; let DETECTADO=null;
+function irA(p){
+  document.querySelectorAll('.pantalla').forEach(e=>e.classList.remove('activa'));
+  if(p==='inicio') document.getElementById('pantallaInicio').classList.add('activa');
+  if(p==='agregar') document.getElementById('pantallaAgregar').classList.add('activa');
+  if(p==='vender') document.getElementById('pantallaVender').classList.add('activa');
+  if(p==='historial') document.getElementById('pantallaHistorial').classList.add('activa');
+  if(p==='inicio' || p==='vender' || p==='historial'){ mostrarCaja(); mostrarHistorial(); }
+  window.scrollTo(0,0);
+}
+window.onload=function(){ try{let k=localStorage.getItem('gemini_key'); if(k) document.getElementById('apiKey').value=k;}catch(e){} cargarNube(); mostrarCaja(); mostrarHistorial(); document.getElementById('fechaHoy').innerText=new Date().toLocaleDateString('es-CO',{day:'2-digit',month:'long'}); };
+
+// ===== CAJA + HISTORIAL =====
+function hoyKey(){ let d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function formatearFecha(key){ let p=key.split('-'); return p[2]+'/'+p[1]+'/'+p[0]; }
+function getHistorial(){ try{ let h=JSON.parse(localStorage.getItem('ventas_historial')||'{}'); return typeof h==='object' && h ? h : {}; }catch(e){ return {}; } }
+function guardarHistorial(h){ try{ localStorage.setItem('ventas_historial', JSON.stringify(h)); }catch(e){} }
+function migrarViejas(){ try{ let viejas=JSON.parse(localStorage.getItem('ventas_hoy')||'[]'); if(viejas.length){ let h=getHistorial(); let k=hoyKey(); if(!h[k]) h[k]=[]; h[k]=h[k].concat(viejas); guardarHistorial(h); localStorage.removeItem('ventas_hoy'); } }catch(e){} }
+function mostrarCaja(){
+  migrarViejas();
+  let h=getHistorial(); let ventas=h[hoyKey()]||[];
+  let total=ventas.reduce((s,v)=>s+(Number(v.precio)||0),0);
+  document.getElementById('totalCaja').innerText='$'+total.toLocaleString('es-CO');
+  document.getElementById('cajaInicio').innerText='$'+total.toLocaleString('es-CO');
+  document.getElementById('cantVentas').innerText=ventas.length;
+  if(!ventas.length){ document.getElementById('listaVentas').innerHTML='<p style="text-align:center;color:#777">Todavía no has vendido nada hoy, brot.</p>'; return; }
+  document.getElementById('listaVentas').innerHTML=ventas.map(v=>`<div class="venta"><span>🔴 ${v.nombre}<br><small>${v.hora||''}</small></span><b>$${Number(v.precio).toLocaleString('es-CO')}</b></div>`).join('');
+}
+function mostrarHistorial(){
+  let h=getHistorial(); let dias=Object.keys(h).sort().reverse();
+  let totalTodo=0; dias.forEach(k=>{ totalTodo+= (h[k]||[]).reduce((s,v)=>s+(Number(v.precio)||0),0); });
+  document.getElementById('totalHistorial').innerText='$'+totalTodo.toLocaleString('es-CO');
+  if(!dias.length){ document.getElementById('historial').innerHTML='<p style="text-align:center;color:#777">Aún no hay ventas, brot.</p>'; return; }
+  document.getElementById('historial').innerHTML=dias.map(k=>{
+    let ventas=h[k]||[]; let total=ventas.reduce((s,v)=>s+(Number(v.precio)||0),0);
+    let esHoy = k===hoyKey() ? ' (HOY)' : '';
+    return `<div class="dia"><div class="dia-head" onclick="toggleDia('${k}')"><span>📅 <b>${formatearFecha(k)}${esHoy}</b><br><small>${ventas.length} productos</small></span><b style="color:#1b5e20">$${total.toLocaleString('es-CO')}</b><span>▼</span></div><div id="dia-${k}" style="display:none;margin-top:8px">${ventas.map(v=>`<div class="venta"><span>🔴 ${v.nombre}<br><small>${v.hora||''}</small></span><b>$${Number(v.precio).toLocaleString('es-CO')}</b></div>`).join('')}</div></div>`;
+  }).join('');
+}
+function toggleDia(k){ let el=document.getElementById('dia-'+k); if(el) el.style.display = el.style.display==='none' ? 'block' : 'none'; }
+function agregarVenta(nombre, precio){ let h=getHistorial(); let k=hoyKey(); if(!h[k]) h[k]=[]; let hora=new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'}); h[k].push({nombre, precio, hora}); guardarHistorial(h); mostrarCaja(); mostrarHistorial(); }
+function cerrarCaja(){ let h=getHistorial(); let ventas=h[hoyKey()]||[]; if(!ventas.length){ alert('Brot, hoy no has vendido nada, brot'); return; } let total=ventas.reduce((s,v)=>s+(Number(v.precio)||0),0); alert('🧾 CAJA DE HOY - '+formatearFecha(hoyKey())+'\n\n'+ventas.map(v=>'• '+v.nombre+' - $'+Number(v.precio).toLocaleString('es-CO')).join('\n')+'\n\nTOTAL EN CAJA HOY: $'+total.toLocaleString('es-CO')+'\n\nBrot, esto queda guardado, brot. No se borra.'); }
+function verHistorialCompleto(){ let h=getHistorial(); let dias=Object.keys(h).sort(); if(!dias.length){ alert('Aún no hay ventas, brot'); return; } let texto='📒 HISTORIAL COMPLETO\n\n'; dias.forEach(k=>{ let ventas=h[k]||[]; let total=ventas.reduce((s,v)=>s+(Number(v.precio)||0),0); texto+='📅 '+formatearFecha(k)+' - '+ventas.length+' productos - TOTAL: $'+total.toLocaleString('es-CO')+'\n'+ventas.map(v=>'   • '+v.nombre+' - $'+Number(v.precio).toLocaleString('es-CO')+' ('+v.hora+')').join('\n')+'\n\n'; }); let totalTodo=dias.reduce((s,k)=>s+(h[k]||[]).reduce((a,v)=>a+(Number(v.precio)||0),0),0); texto+='💰 TOTAL DE TODOS LOS DÍAS: $'+totalTodo.toLocaleString('es-CO'); alert(texto); }
+
+async function cargarNube(){ try{ let r=await fetch(NUBE+BIN_ID+'?t='+Date.now()); let arr=await r.json(); if(!Array.isArray(arr)) arr=[]; window._p=arr; window._c=true; document.getElementById('total').innerText=arr.length; document.getElementById('total2').innerText=arr.length; document.getElementById('msg').innerText='✅ Cargado: '+arr.length; document.getElementById('lista').innerHTML=arr.map((p,i)=>`<p>${p.vendido?'🔴 VENDIDO':'✅'} ${p.nombre} - $${p.precio} <button style="width:auto;padding:4px 8px;background:#333" onclick="quitarVendido(${i})">Quitar vendido</button></p>`).join(''); }catch(e){ document.getElementById('msg').innerText='❌ Error nube'; } }
 async function subir(a){ await fetch(NUBE+BIN_ID,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(a)}); }
-async function guardarNube(){ if(!window._c){alert('Espera que cargue, brot');return;} let n=document.getElementById('nombre').value.trim(); if(!n){alert('Falta nombre');return;} let p={nombre:n,precio:document.getElementById('precio').value,stock:document.getElementById('stock').value,desc:document.getElementById('desc').value,foto:document.getElementById('preview').src||'',vendido:false}; let a=window._p||[]; let idx=a.findIndex(x=>(x.nombre||'').toLowerCase().trim()===n.toLowerCase().trim()); if(idx>=0) a[idx]=p; else a.push(p); await subir(a); await cargarNube(); alert('✅ Guardado: '+n); document.getElementById('nombre').value=''; document.getElementById('precio').value=''; document.getElementById('desc').value=''; }
-async function confirmarVendido(){ if(!DETECTADO){alert('Primero toma foto, brot');return;} let a=window._p||[]; let idx=a.findIndex(x=>(x.nombre||'').toLowerCase().trim()===DETECTADO.toLowerCase().trim()); if(idx<0){alert('No lo encontré, brot');return;} a[idx].vendido=true; await subir(a); await cargarNube(); alert('🔴 VENDIDO: '+a[idx].nombre); DETECTADO=null; document.getElementById('detectado').innerText='Listo, brot'; }
+async function guardarNube(){ if(!window._c){alert('Espera que cargue, brot');return;} let n=document.getElementById('nombre').value.trim(); if(!n){alert('Falta nombre');return;} let p={nombre:n,precio:document.getElementById('precio').value,stock:document.getElementById('stock').value,desc:document.getElementById('desc').value,foto:document.getElementById('preview').src||'',vendido:false}; let a=window._p||[]; let idx=a.findIndex(x=>(x.nombre||'').toLowerCase().trim()===n.toLowerCase().trim()); if(idx>=0) a[idx]=p; else a.push(p); await subir(a); await cargarNube(); alert('✅ Guardado: '+n); document.getElementById('nombre').value=''; document.getElementById('precio').value=''; document.getElementById('desc').value=''; irA('inicio'); }
+async function confirmarVendido(){ if(!DETECTADO){alert('Primero toma foto, brot');return;} let a=window._p||[]; let idx=a.findIndex(x=>(x.nombre||'').toLowerCase().trim()===DETECTADO.toLowerCase().trim()); if(idx<0){alert('No lo encontré, brot');return;} let prod=a[idx]; a[idx].vendido=true; await subir(a); await cargarNube(); agregarVenta(prod.nombre, prod.precio); let h=getHistorial(); let totalHoy=(h[hoyKey()]||[]).reduce((s,v)=>s+(Number(v.precio)||0),0); alert('🔴 VENDIDO: '+prod.nombre+'\n💰 $'+Number(prod.precio).toLocaleString('es-CO')+'\n\n💰 En caja HOY debes tener: $'+totalHoy.toLocaleString('es-CO')); DETECTADO=null; document.getElementById('detectado').innerText='Listo, brot'; irA('inicio'); }
 async function quitarVendido(i){ let a=window._p||[]; a[i].vendido=false; await subir(a); cargarNube(); }
 function achicar(file,cb){ let r=new FileReader(); r.onload=function(e){ let img=new Image(); img.onload=function(){ let c=document.createElement('canvas'); let max=800,w=img.width,h=img.height; if(w>max){h=h*max/w;w=max;} c.width=w;c.height=h; c.getContext('2d').drawImage(img,0,0,w,h); cb(c.toDataURL('image/jpeg',0.7)); }; img.src=e.target.result; }; r.readAsDataURL(file); }
 function buscarParecido(nombreIA){ let a=window._p||[]; let n=(nombreIA||'').toLowerCase(); let mejor=null,mp=0; a.forEach(p=>{ let pn=(p.nombre||'').toLowerCase(); let pal=n.split(' ').filter(w=>w.length>3); let pts=0; pal.forEach(w=>{ if(pn.includes(w)) pts++; }); if(pts>mp){mp=pts;mejor=p;} }); return mejor; }
 async function probarClave(){ let key=document.getElementById('apiKey').value.trim(); if(!key){ document.getElementById('testKey').innerText='Brot, pega la clave primero'; return; } document.getElementById('testKey').innerText='Probando...'; try{ let r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?key='+key); let d=await r.json(); if(d.error){ document.getElementById('testKey').innerText='❌ Clave mala: '+d.error.message; } else { document.getElementById('testKey').innerText='✅ Clave SÍ sirve, brot. Modelos: '+d.models.length; } }catch(e){ document.getElementById('testKey').innerText='❌ No conecta: '+e.message; } }
-
-// BROT, ESTA ES LA CORRECCIÓN: saca los de voz, audio, tts, etc. Solo los que ven fotos
-function esModeloVision(m){
-  let n=(m.name||'').toLowerCase();
-  if(!m.supportedGenerationMethods || !m.supportedGenerationMethods.includes('generateContent')) return false;
-  // Sacar los que NO ven fotos, brot
-  if(n.includes('tts') || n.includes('audio') || n.includes('embedding') || n.includes('image-generation') || n.includes('imagen') || n.includes('live') || n.includes('preview-tts') || n.includes('robotics') || n.includes('veo')) return false;
-  // Debe ser gemini y flash o pro, brot
-  if(!n.includes('gemini')) return false;
-  if(n.includes('flash') || n.includes('pro')) return true;
-  return false;
-}
-async function conseguirModelosVision(key){
-  let r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?key='+key);
-  let d=await r.json(); if(d.error) throw new Error(d.error.message);
-  let lista=d.models.filter(esModeloVision);
-  // Ordenar: primero los normales, sin preview, brot
-  lista.sort((a,b)=>{
-    let an=a.name, bn=b.name;
-    let aPrev=an.includes('preview')?1:0, bPrev=bn.includes('preview')?1:0;
-    if(aPrev!==bPrev) return aPrev-bPrev;
-    // preferir 2.5-flash, luego 2.0-flash, luego lite
-    let orden=(x)=>{ if(x.includes('2.5-flash') && !x.includes('lite')) return 0; if(x.includes('2.0-flash') && !x.includes('lite')) return 1; if(x.includes('flash-lite')) return 2; return 3; };
-    return orden(an)-orden(bn);
-  });
-  return lista.map(m=>m.name.replace('models/',''));
-}
-async function llamarIA(key,b64){
-  let modelos=await conseguirModelosVision(key);
-  if(!modelos.length) return {ok:false, error:'No tienes ningún modelo de visión, brot'};
-  let ultimoError='';
-  for(let modelo of modelos.slice(0,5)){
-    try{
-      document.getElementById('status').innerText='🤖 Probando: '+modelo+' ...';
-      let res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+modelo+':generateContent?key='+key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:"Lee esta foto de farmacia. Devuelve SOLO JSON: {\"nombre\":\"nombre completo\",\"precio\":0,\"desc\":\"descripcion corta\"}"},{inlineData:{mimeType:'image/jpeg',data:b64}}]}]})});
-      let d=await res.json();
-      if(d.candidates && d.candidates[0]){ let t=d.candidates[0].content.parts[0].text.replace(/```json|```/g,'').trim(); return {ok:true, data:JSON.parse(t), modelo}; }
-      if(d.error) ultimoError=d.error.message;
-      // Si es que no soporta imagen, sigue con el siguiente, brot
-      if(ultimoError.toLowerCase().includes('modality') || ultimoError.toLowerCase().includes('not enabled')) continue;
-      if(ultimoError.toLowerCase().includes('not found')) continue;
-    }catch(e){ ultimoError=e.message; }
-  }
-  return {ok:false, error:ultimoError};
-}
-async function procesarFoto(ev){
-  let file=ev.target.files[0]; if(!file) return; let key=document.getElementById('apiKey').value.trim();
-  achicar(file, async function(chico){
-    document.getElementById('preview').src=chico; document.getElementById('preview').style.display='block';
-    document.getElementById('status').innerText='🤖 Buscando modelo que vea...';
-    if(!key){ document.getElementById('status').innerText='⚠️ Sin clave, brot. Llena a mano.'; return; }
-    let b64=chico.split(',')[1];
-    let r=await llamarIA(key,b64);
-    if(!r.ok){ document.getElementById('status').innerText='⚠️ Error: '+r.error; return; }
-    let j=r.data;
-    if(MODO==='agregar'){ document.getElementById('nombre').value=j.nombre||''; document.getElementById('precio').value=j.precio||''; document.getElementById('desc').value=j.desc||''; document.getElementById('status').innerText='✅ Listo con '+r.modelo+', brot. Revisa y dale GUARDAR.'; }
-    else { let enc=buscarParecido(j.nombre); if(enc){ DETECTADO=enc.nombre; document.getElementById('detectado').innerText='🔴 '+enc.nombre+' - $'+enc.precio; document.getElementById('status').innerText='✅ Lo encontré, brot. Dale CONFIRMAR.'; } else { DETECTADO=j.nombre; document.getElementById('detectado').innerText='❓ '+j.nombre+' (no está en lista)'; document.getElementById('status').innerText='No lo encontré, brot.'; } }
-  });
-}
+function esModeloVision(m){ let n=(m.name||'').toLowerCase(); if(!m.supportedGenerationMethods || !m.supportedGenerationMethods.includes('generateContent')) return false; if(n.includes('tts') || n.includes('audio') || n.includes('embedding') || n.includes('image-generation') || n.includes('imagen') || n.includes('live') || n.includes('preview-tts') || n.includes('robotics') || n.includes('veo')) return false; if(!n.includes('gemini')) return false; if(n.includes('flash') || n.includes('pro')) return true; return false; }
+async function conseguirModelosVision(key){ let r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?key='+key); let d=await r.json(); if(d.error) throw new Error(d.error.message); let lista=d.models.filter(esModeloVision); lista.sort((a,b)=>{ let an=a.name, bn=b.name; let aPrev=an.includes('preview')?1:0, bPrev=bn.includes('preview')?1:0; if(aPrev!==bPrev) return aPrev-bPrev; let orden=(x)=>{ if(x.includes('2.5-flash') && !x.includes('lite')) return 0; if(x.includes('2.0-flash') && !x.includes('lite')) return 1; if(x.includes('flash-lite')) return 2; return 3; }; return orden(an)-orden(bn); }); return lista.map(m=>m.name.replace('models/','')); }
+async function llamarIA(key,b64,modo){ let modelos=await conseguirModelosVision(key); if(!modelos.length) return {ok:false, error:'No tienes modelo de visión, brot'}; let ultimoError=''; for(let modelo of modelos.slice(0,5)){ try{ let statusEl = modo==='agregar' ? document.getElementById('status') : document.getElementById('statusV'); statusEl.innerText='🤖 Probando: '+modelo+' ...'; let res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+modelo+':generateContent?key='+key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:"Lee esta foto de farmacia. Devuelve SOLO JSON: {\"nombre\":\"nombre completo\",\"precio\":0,\"desc\":\"descripcion corta\"}"},{inlineData:{mimeType:'image/jpeg',data:b64}}]}]})}); let d=await res.json(); if(d.candidates && d.candidates[0]){ let t=d.candidates[0].content.parts[0].text.replace(/```json|```/g,'').trim(); return {ok:true, data:JSON.parse(t), modelo}; } if(d.error) ultimoError=d.error.message; if(ultimoError.toLowerCase().includes('modality') || ultimoError.toLowerCase().includes('not enabled') || ultimoError.toLowerCase().includes('not found')) continue; }catch(e){ ultimoError=e.message; } } return {ok:false, error:ultimoError}; }
+async function procesarFoto(ev,modo){ let file=ev.target.files[0]; if(!file) return; let key=document.getElementById('apiKey').value.trim(); achicar(file, async function(chico){ let prevEl = modo==='agregar' ? document.getElementById('preview') : document.getElementById('previewV'); let statusEl = modo==='agregar' ? document.getElementById('status') : document.getElementById('statusV'); prevEl.src=chico; prevEl.style.display='block'; statusEl.innerText='🤖 Buscando modelo...'; if(!key){ statusEl.innerText='⚠️ Sin clave, brot. Llena a mano.'; return; } let b64=chico.split(',')[1]; let r=await llamarIA(key,b64,modo); if(!r.ok){ statusEl.innerText='⚠️ Error: '+r.error; return; } let j=r.data; if(modo==='agregar'){ document.getElementById('nombre').value=j.nombre||''; document.getElementById('precio').value=j.precio||''; document.getElementById('desc').value=j.desc||''; statusEl.innerText='✅ Listo con '+r.modelo+', brot. Revisa y dale GUARDAR.'; } else { let enc=buscarParecido(j.nombre); if(enc){ DETECTADO=enc.nombre; document.getElementById('detectado').innerText='🔴 '+enc.nombre+' - $'+enc.precio; statusEl.innerText='✅ Lo encontré, brot. Dale CONFIRMAR.'; } else { DETECTADO=j.nombre; document.getElementById('detectado').innerText='❓ '+j.nombre+' (no está en lista)'; statusEl.innerText='No lo encontré, brot.'; } } }); }
 </script>
 </body>
 </html>
