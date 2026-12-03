@@ -7,90 +7,88 @@
 <style>
 body{font-family:Arial;background:#f0f0f0;padding:10px}
 .card{background:white;padding:15px;border-radius:12px;margin-bottom:12px}
-input,select,textarea{width:100%;padding:10px;margin:5px 0;border:1px solid #ccc;border-radius:8px;box-sizing:border-box}
+input{width:100%;padding:10px;margin:5px 0;border:1px solid #ccc;border-radius:8px;box-sizing:border-box}
 button{width:100%;padding:12px;border:none;border-radius:8px;background:#25D366;color:white;font-weight:bold;margin:5px 0;font-size:16px}
-.btn-blue{background:#007bff}.btn-dark{background:#333}.btn-orange{background:#ff9800}.btn-red{background:#e53935}
+.btn-blue{background:#007bff}.btn-dark{background:#333}.btn-orange{background:#ff9800}
 img{width:100%;border-radius:10px;margin-top:10px}
 #preview{max-height:300px;object-fit:cover}
-.small{font-size:12px;color:#666}
 </style>
 </head>
 <body>
-<h2>📦 ADMIN - Agregar Producto</h2>
+<h2>📦 ADMIN - En la Nube ☁️</h2>
 <div class="card">
-<b>🔑 Clave de IA</b>
-<input id="apiKey" type="password" placeholder="Pega aquí tu clave..." oninput="try{localStorage.setItem('gemini_key', this.value)}catch(e){}">
+<b>🔑 Clave IA</b><input id="apiKey" type="password" placeholder="Pega tu clave..." oninput="try{localStorage.setItem('gemini_key',this.value)}catch(e){}">
+<p style="font-size:12px">✅ Nube conectada: 0b95ad94007b8eeba582</p>
 </div>
 <div class="card">
-<button class="btn-blue" onclick="document.getElementById('fileInput').click()">📸 TOMAR FOTO / SUBIR FOTO</button>
-<input type="file" id="fileInput" accept="image/*" capture="environment" style="display:none" onchange="procesarFotoReal(event)">
-<img id="preview" style="display:none">
-<p id="status">Esperando foto...</p>
+<button class="btn-blue" onclick="document.getElementById('fileInput').click()">📸 TOMAR FOTO</button>
+<input type="file" id="fileInput" accept="image/*" capture="environment" style="display:none" onchange="procesarFoto(event)">
+<img id="preview" style="display:none"><p id="status">Esperando foto...</p>
 </div>
 <div class="card">
-<b>Nombre</b><input id="nombre" placeholder="Nombre del producto">
-<b>Referencia / Código</b><input id="ref" placeholder="REF-001">
-<b>Precio</b><input id="precio" type="number" placeholder="0">
+<b>Nombre</b><input id="nombre">
+<b>Ref</b><input id="ref">
+<b>Precio</b><input id="precio" type="number">
 <b>Stock</b><input id="stock" type="number" value="1">
-<b>Descripción</b><input id="desc" placeholder="Descripción corta">
-<button onclick="guardar()">💾 GUARDAR PRODUCTO</button>
-<p id="msgGuardar" style="font-weight:bold"></p>
+<b>Desc</b><input id="desc">
+<button onclick="guardarNube()">💾 GUARDAR EN LA NUBE</button>
+<p id="msg"></p>
 </div>
 <div class="card">
-<b>📋 Mis productos: <span id="total">0</span></b>
+<b>📋 Productos en la nube: <span id="total">0</span></b>
 <div id="lista"></div>
 <button class="btn-orange" onclick="limpiarDuplicados()">🧹 LIMPIAR DUPLICADOS</button>
-<button class="btn-red" onclick="borrarTodo()">🗑️ Borrar todo</button>
+<button class="btn-dark" onclick="cargarNube()">🔄 Recargar desde la nube</button>
 </div>
 <script>
+let BIN_ID="0b95ad94007b8eeba582";
+let NUBE='https://api.npoint.io/';
 window.onload=function(){
   try{ let k=localStorage.getItem('gemini_key'); if(k) document.getElementById('apiKey').value=k; }catch(e){}
-  mostrar();
+  cargarNube();
 };
-function getArr(){ try{ return JSON.parse(localStorage.getItem('productos')||'[]'); }catch(e){ return []; } }
-function setArr(a){ localStorage.setItem('productos', JSON.stringify(a)); }
-function mostrar(){
-  let arr=getArr();
-  document.getElementById('total').innerText=arr.length;
-  document.getElementById('lista').innerHTML=arr.map((p,i)=>'<p>✅ '+p.nombre+' - $'+p.precio+' <button style="width:auto;padding:4px 8px;background:#e53935" onclick="borrarUno('+i+')">X</button></p>').join('');
+async function cargarNube(){
+  try{
+    document.getElementById('msg').innerText='☁️ Cargando...';
+    let r=await fetch(NUBE+BIN_ID); let arr=await r.json();
+    if(!Array.isArray(arr)) arr=[];
+    window._productos=arr;
+    document.getElementById('total').innerText=arr.length;
+    document.getElementById('lista').innerHTML=arr.map((p,i)=>'<p>✅ '+p.nombre+' - $'+p.precio+' <button style="width:auto;padding:4px 8px;background:#e53935" onclick="borrarUno('+i+')">X</button></p>').join('');
+    document.getElementById('msg').innerText='✅ Cargado: '+arr.length;
+  }catch(e){ document.getElementById('msg').innerText='❌ Error cargando nube, brot.'; }
 }
-function borrarUno(i){ let arr=getArr(); arr.splice(i,1); setArr(arr); mostrar(); }
-function limpiarDuplicados(){
-  let arr=getArr(); let vistos={}; let limpio=[];
-  arr.forEach(p=>{ let clave=(p.nombre||'').toLowerCase().trim(); if(!vistos[clave]){ vistos[clave]=1; limpio.push(p); } });
-  setArr(limpio); mostrar(); alert('✅ Listo, brot. Quedaron '+limpio.length+' sin repetir.');
-}
-function borrarTodo(){ if(confirm('¿Borrar todo, brot?')){ setArr([]); mostrar(); } }
-function achicarFoto(file, cb){
-  let r=new FileReader(); r.onload=function(e){ let img=new Image(); img.onload=function(){ let c=document.createElement('canvas'); let max=800,w=img.width,h=img.height; if(w>max){h=h*max/w;w=max;} c.width=w;c.height=h; c.getContext('2d').drawImage(img,0,0,w,h); cb(c.toDataURL('image/jpeg',0.7)); }; img.src=e.target.result; }; r.readAsDataURL(file);
-}
-async function procesarFotoReal(event){
-  let file=event.target.files[0]; if(!file) return;
-  let apiKey=document.getElementById('apiKey').value.trim(); if(!apiKey){alert('Primero pega tu clave, brot');return;}
-  try{localStorage.setItem('gemini_key',apiKey);}catch(e){}
-  achicarFoto(file, async function(chico){
-    document.getElementById('preview').src=chico; document.getElementById('preview').style.display='block';
-    document.getElementById('status').innerText='🤖 Leyendo...';
-    let base64=chico.split(',')[1];
-    try{
-      let res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key='+apiKey,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:"Lee esta foto. Devuelve SOLO JSON: {\"nombre\":\"\",\"ref\":\"\",\"precio\":0,\"desc\":\"\"}. Si no ves precio, pon 0."},{inline_data:{mime_type:'image/jpeg',data:base64}}]}]})});
-      let data=await res.json(); if(data.error){document.getElementById('status').innerText='❌ '+data.error.message;return;}
-      let t=data.candidates[0].content.parts[0].text.replace(/```json|```/g,'').trim(); let j=JSON.parse(t);
-      document.getElementById('nombre').value=j.nombre||''; document.getElementById('ref').value=j.ref||''; document.getElementById('precio').value=j.precio||''; document.getElementById('desc').value=j.desc||'';
-      document.getElementById('status').innerText='✅ ¡Listo! Dale GUARDAR';
-    }catch(err){document.getElementById('status').innerText='❌ '+err.message;}
-  });
-}
-function guardar(){
+async function subir(arr){ await fetch(NUBE+BIN_ID,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(arr)}); }
+async function guardarNube(){
   let nombre=document.getElementById('nombre').value.trim(); if(!nombre){alert('Falta nombre, brot');return;}
   let p={nombre:nombre,ref:document.getElementById('ref').value,precio:document.getElementById('precio').value,stock:document.getElementById('stock').value,desc:document.getElementById('desc').value,foto:document.getElementById('preview').src||''};
-  let arr=getArr();
-  // Si ya existe, lo actualiza, brot, no lo duplica
+  let arr=window._productos||[];
   let idx=arr.findIndex(x=>(x.nombre||'').toLowerCase().trim()===nombre.toLowerCase().trim());
-  if(idx>=0){ arr[idx]=p; document.getElementById('msgGuardar').innerText='🔄 Actualizado: '+p.nombre+' - Ya existía, brot, no se duplicó.'; }
-  else{ arr.push(p); document.getElementById('msgGuardar').innerText='✅ GUARDADO: '+p.nombre; }
-  setArr(arr); mostrar(); alert('✅ Listo: '+p.nombre);
-  document.getElementById('nombre').value=''; document.getElementById('precio').value=''; document.getElementById('desc').value=''; document.getElementById('preview').style.display='none';
+  if(idx>=0) arr[idx]=p; else arr.push(p);
+  document.getElementById('msg').innerText='⏳ Subiendo...';
+  await subir(arr); await cargarNube(); alert('✅ Guardado en la nube: '+p.nombre);
+  document.getElementById('nombre').value=''; document.getElementById('precio').value=''; document.getElementById('desc').value='';
+}
+async function borrarUno(i){ let arr=window._productos||[]; arr.splice(i,1); await subir(arr); cargarNube(); }
+async function limpiarDuplicados(){
+  let arr=window._productos||[]; let v={}; let limpio=[];
+  arr.forEach(p=>{ let k=(p.nombre||'').toLowerCase().trim(); if(!v[k]){v[k]=1; limpio.push(p);} });
+  await subir(limpio); await cargarNube(); alert('✅ Limpio, brot. Quedaron '+limpio.length);
+}
+function achicar(file,cb){ let r=new FileReader(); r.onload=function(e){ let img=new Image(); img.onload=function(){ let c=document.createElement('canvas'); let max=800,w=img.width,h=img.height; if(w>max){h=h*max/w;w=max;} c.width=w;c.height=h; c.getContext('2d').drawImage(img,0,0,w,h); cb(c.toDataURL('image/jpeg',0.7)); }; img.src=e.target.result; }; r.readAsDataURL(file); }
+async function procesarFoto(ev){
+  let file=ev.target.files[0]; if(!file) return; let key=document.getElementById('apiKey').value.trim();
+  achicar(file, async function(chico){
+    document.getElementById('preview').src=chico; document.getElementById('preview').style.display='block';
+    document.getElementById('status').innerText='🤖 Leyendo...';
+    let b64=chico.split(',')[1];
+    try{
+      let res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key='+key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:"Lee esta foto. Devuelve SOLO JSON: {\"nombre\":\"\",\"ref\":\"\",\"precio\":0,\"desc\":\"\"}."},{inline_data:{mime_type:'image/jpeg',data:b64}}]}]})});
+      let d=await res.json(); let t=d.candidates[0].content.parts[0].text.replace(/```json|```/g,'').trim(); let j=JSON.parse(t);
+      document.getElementById('nombre').value=j.nombre||''; document.getElementById('ref').value=j.ref||''; document.getElementById('precio').value=j.precio||''; document.getElementById('desc').value=j.desc||'';
+      document.getElementById('status').innerText='✅ Listo, dale GUARDAR EN LA NUBE';
+    }catch(e){ document.getElementById('status').innerText='❌ '+e.message; }
+  });
 }
 </script>
 </body>
