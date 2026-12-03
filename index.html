@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Vitrina del Barrio</title>
-<style>body{font-family:Arial;background:#f8f8f8;padding:12px}.card{background:white;padding:14px;border-radius:12px;margin-bottom:12px}input{width:100%;padding:12px;margin:6px 0;border:1px solid #ccc;border-radius:10px;box-sizing:border-box}button{width:100%;padding:13px;border:none;border-radius:10px;background:#25D366;color:white;font-weight:bold;font-size:16px}.precio{color:#25D366;font-weight:bold;font-size:20px}img{width:100%;border-radius:10px}</style>
+<style>body{font-family:Arial;background:#f8f8f8;padding:12px}.card{background:white;padding:14px;border-radius:12px;margin-bottom:12px}input{width:100%;padding:12px;margin:6px 0;border:1px solid #ccc;border-radius:10px;box-sizing:border-box}.precio{color:#25D366;font-weight:bold;font-size:20px}img{width:100%;border-radius:10px}</style>
 </head>
 <body>
 <h2>🏪 Vitrina del Barrio</h2>
@@ -10,14 +10,18 @@
 <script>
 let BIN_ID="0b95ad94007b8eeba582";
 let productos=[];
-async function cargar(){ try{ let r=await fetch('https://api.npoint.io/'+BIN_ID); productos=await r.json(); if(!Array.isArray(productos)) productos=[]; }catch(e){ productos=[]; } mostrar(); }
+async function cargar(){ try{ let r=await fetch('https://api.npoint.io/'+BIN_ID+'?t='+Date.now()); productos=await r.json(); if(!Array.isArray(productos)) productos=[]; }catch(e){ productos=[]; } mostrar(); }
+function normalizar(t){ return (t||'').toLowerCase().trim().replace(/\s+/g,' ').normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
 function mostrar(){
-  let q=(document.getElementById('buscar').value||'').toLowerCase();
-  let f=productos.filter(p=>(p.nombre||'').toLowerCase().includes(q));
-  let v={}; f=f.filter(p=>{ let k=(p.nombre||'').toLowerCase().trim(); if(v[k]) return false; v[k]=1; return true; });
+  let q=normalizar(document.getElementById('buscar').value);
+  let f=productos.filter(p=>normalizar(p.nombre).includes(q));
+  // AQUÍ ESTÁ EL ARREGLO, BROT: si el nombre es igual, deja solo 1, brot, aunque la foto sea diferente
+  let v={}; let unico=[];
+  f.forEach(p=>{ let k=normalizar(p.nombre); if(!v[k]){ v[k]=1; unico.push(p); } });
+  f=unico;
   document.getElementById('conteo').innerText='Productos: '+f.length;
-  if(f.length==0){ document.getElementById('lista').innerHTML='<p>No hay productos, brot. Guarda uno en el ADMIN, brot.</p>'; return; }
-  document.getElementById('lista').innerHTML=f.map(p=>`<div class="card">${p.foto?`<img src="${p.foto}">`:''}<b>${p.nombre}</b><br>${p.desc||''}<br><span class="precio">$${p.precio}</span></div>`).join('');
+  if(f.length==0){ document.getElementById('lista').innerHTML='<p>No hay productos, brot.</p>'; return; }
+  document.getElementById('lista').innerHTML=f.map(p=>`<div class="card">${p.foto?`<img src="${p.foto}">`:''}<b>${p.nombre}</b><br>${p.desc||''}<br><span class="precio">$${p.precio}</span><br><span style="font-size:12px;color:#666">Stock: ${p.stock||''} | Ref: ${p.ref||''}</span></div>`).join('');
 }
 cargar();
 </script>
