@@ -3,153 +3,101 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ADMIN IA REAL - Vitrina del Barrio</title>
+<title>ADMIN - Tienda</title>
 <style>
-body{font-family:Arial;margin:0;background:#111;color:white;padding:15px;text-align:center}
-header{background:#ff6b00;padding:15px;border-radius:15px}
-input,select{width:90%;max-width:420px;padding:12px;margin:6px 0;border-radius:10px;border:none;font-size:16px}
-button{padding:12px 18px;border:none;border-radius:10px;font-weight:bold;cursor:pointer;margin:5px}
-.verde{background:#25D366;color:white}.naranja{background:#ff6b00;color:white}.rojo{background:#ff3333;color:white}
-.card{background:#222;border-radius:15px;padding:12px;margin:10px auto;max-width:450px;text-align:left;display:flex;gap:10px;align-items:center}
-.card img{width:80px;height:80px;object-fit:cover;border-radius:10px;background:#333}
-.card div{flex:1}.card h4{margin:0 0 5px}.card p{margin:0;color:#aaa;font-size:13px}
-.preview{width:170px;height:170px;object-fit:cover;border-radius:15px;background:#333;display:block;margin:10px auto}
-.oculto{display:none}
-.iaBox{background:#1e3a1e;border:1px solid #25D366;padding:12px;border-radius:12px;margin:10px auto;max-width:420px;text-align:left}
+body{font-family:Arial;background:#f0f0f0;padding:10px}
+.card{background:white;padding:15px;border-radius:12px;margin-bottom:12px}
+input,select{width:100%;padding:10px;margin:5px 0;border:1px solid #ccc;border-radius:8px;box-sizing:border-box}
+button{width:100%;padding:12px;border:none;border-radius:8px;background:#25D366;color:white;font-weight:bold;margin:5px 0;font-size:16px}
+.btn-blue{background:#007bff}.btn-dark{background:#333}
+img{width:100%;border-radius:10px;margin-top:10px}
+#preview{max-height:300px;object-fit:cover}
+.small{font-size:12px;color:#666}
 </style>
 </head>
 <body>
-<header><h2>🔐 ADMIN IA REAL</h2><p>📸 La IA LEE la foto como yo, brot</p></header>
+<h2>📦 ADMIN - Agregar Producto</h2>
 
-<div id="login">
-<h3>Clave</h3>
-<input id="clave" type="password" placeholder="Clave: 1234">
-<br><button class="naranja" onclick="entrar()">ENTRAR</button>
+<div class="card">
+<b>🔑 Clave de IA (Gemini - gratis)</b>
+<input id="apiKey" placeholder="Pega aquí tu clave AIza..." oninput="localStorage.setItem('gemini_key', this.value)">
+<p class="small">La clave se guarda solo en tu celular. No la compartas. Si recargas, queda guardada.</p>
 </div>
 
-<div id="panel" class="oculto">
-<p><a href="index.html" style="color:#25D366">⬅️ Ver mi Vitrina</a></p>
-
-<!-- 👇👇👇 AQUI PEGAS TU CLAVE, BROT 👇👇👇 -->
-<label>🔑 Clave de IA (Gemini - gratis)</label><br>
-<input id="apiKey" placeholder="Pega aquí tu clave AIza...">
-<p style="font-size:12px;color:#aaa">Consíguela gratis en: aistudio.google.com</p>
-
-<label>¿Qué negocio?</label><br>
-<select id="catSelect" onchange="mostrar()">
-<option value="farmacia">💊 FARMACIA</option>
-<option value="verduleria">🥦 VERDULERÍA / TIENDA</option>
-<option value="carniceria">🥩 CARNICERÍA</option>
-<option value="ferreteria">🔨 FERRETERÍA</option>
-<option value="comidas">🍔 COMIDAS</option>
-<option value="calzados">👟 CALZADOS</option>
-</select>
-
-<h3>📸 PASO 1 - TÓMALE FOTO</h3>
-<button class="naranja" onclick="document.getElementById('camara').click()">📸 TOMAR FOTO AL PRODUCTO</button>
-<input id="camara" type="file" accept="image/*" capture="environment" style="display:none" onchange="procesarFotoReal(this)">
-<img id="previewNuevo" class="preview" src="">
-
-<div id="iaBox" class="iaBox oculto">
-<b>🤖 LA IA ESTÁ LEYENDO LA FOTO...</b><br><br>
-<span id="iaTexto">Analizando...</span>
+<div class="card">
+<button class="btn-blue" onclick="document.getElementById('fileInput').click()">📸 TOMAR FOTO / SUBIR FOTO</button>
+<input type="file" id="fileInput" accept="image/*" capture="environment" style="display:none" onchange="procesarFotoReal(event)">
+<img id="preview" style="display:none">
+<p id="status">Esperando foto...</p>
 </div>
 
-<h3>📝 PASO 2 - LA IA YA LO PUSO, SOLO CONFIRMA</h3>
-<label>Nombre que LEYÓ la IA</label><br>
-<input id="nuevoNombre" placeholder="La IA lo pone sola">
-<label>Referencia / Marca / Contenido que LEYÓ la IA</label><br>
-<input id="nuevoRef" placeholder="La IA lo pone sola">
-<label>Precio sugerido</label><br>
-<input id="nuevoPrecio" placeholder="Ej: $4.000">
-<label>¿Cuántos hay?</label><br>
-<input id="nuevoCantidad" type="number" placeholder="Ej: 10">
-<label>Talla (si es calzado)</label><br>
-<input id="nuevoTalla" placeholder="Ej: 38, 39, 40">
-<br><button class="verde" onclick="agregar()">✅ SUBIR A LA VITRINA</button>
-
-<h3>📋 PRODUCTOS (<span id="contador"></span>)</h3>
-<input id="buscarAdmin" placeholder="🔍 Buscar..." onkeyup="mostrar()">
-<div id="lista"></div>
+<div class="card">
+<b>Nombre</b><input id="nombre" placeholder="Nombre del producto">
+<b>Referencia / Código</b><input id="ref" placeholder="REF-001">
+<b>Precio</b><input id="precio" type="number" placeholder="0">
+<b>Stock</b><input id="stock" type="number" value="1">
+<b>Descripción</b><input id="desc" placeholder="Descripción corta">
+<button onclick="guardar()">💾 GUARDAR PRODUCTO</button>
+<button class="btn-dark" onclick="location.reload()">🔄 Recargar</button>
 </div>
 
 <script>
-const DEFAULT={farmacia:[],verduleria:[],carniceria:[],ferreteria:[],comidas:[],calzados:[]};
-function getData(){let d=localStorage.getItem('vitrina_admin_real'); if(!d){localStorage.setItem('vitrina_admin_real',JSON.stringify(DEFAULT)); return JSON.parse(JSON.stringify(DEFAULT));} return JSON.parse(d);}
-function saveData(d){localStorage.setItem('vitrina_admin_real',JSON.stringify(d));}
-function entrar(){if(document.getElementById('clave').value==='1234'){document.getElementById('login').classList.add('oculto');document.getElementById('panel').classList.remove('oculto');mostrar();}else{alert('Clave incorrecta, brot. Es 1234');}}
-let fotoTemp=""; let fotoBase64="";
+// Cargar clave guardada al abrir
+window.onload=function(){
+  let k=localStorage.getItem('gemini_key');
+  if(k){ document.getElementById('apiKey').value=k; }
+};
 
-async function procesarFotoReal(input){
-  let f=input.files[0]; if(!f) return;
+async function procesarFotoReal(event){
+  let file=event.target.files[0];
+  if(!file) return;
   let apiKey=document.getElementById('apiKey').value.trim();
-  if(!apiKey){alert('Brot, primero pega tu clave de IA arriba, brot. Sin eso no puede leer, brot.'); return;}
-  localStorage.setItem('gemini_key',apiKey);
+  if(!apiKey){ alert('Primero pega tu clave de IA arriba, brot'); return; }
+  localStorage.setItem('gemini_key', apiKey);
 
-  let r=new FileReader(); r.onload=async e=>{
-    fotoTemp=e.target.result;
-    fotoBase64=fotoTemp.split(',')[1];
-    document.getElementById('previewNuevo').src=fotoTemp;
-    document.getElementById('iaBox').classList.remove('oculto');
-    document.getElementById('iaTexto').innerHTML="🤖 Leyendo etiqueta... Dame 3 segundos, brot...";
-
+  let reader=new FileReader();
+  reader.onload=async function(e){
+    document.getElementById('preview').src=e.target.result;
+    document.getElementById('preview').style.display='block';
+    document.getElementById('status').innerText='🤖 Leyendo con IA... espera 3 seg...';
+    let base64=e.target.result.split(',')[1];
     try{
-      // Llamado a Gemini - el cerebro que lee como yo
-      let res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,{
-        method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({
-          contents:[{parts:[
-            {text:"Eres el asistente de una tienda de barrio en Colombia. Mira esta foto de un producto y responde SOLO en este formato exacto, sin explicaciones extra:\nNOMBRE: [nombre completo del producto, marca y presentación, ejemplo: Acetaminofén 120mg/5ml Suspensión 60ml]\nREFERENCIA: [marca - contenido - presentación, ejemplo: Genfar - 120mg/5ml - 60ml]\nPRECIO_SUGERIDO: [precio aproximado en pesos colombianos, ejemplo: $8.500, basado en precio típico en droguería de barrio en Colombia. Si no lo sabes, pon un precio promedio]\nSi no puedes leer la etiqueta, di NOMBRE: No se pudo leer"},
-            {inline_data:{mime_type:"image/jpeg",data:fotoBase64}}
-          ]}]
-        })
+      let res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key='+apiKey,{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({contents:[{parts:[{text:"Lee esta foto de un producto de tienda. Devuelve SOLO un JSON así: {\"nombre\":\"\",\"ref\":\"\",\"precio\":0,\"desc\":\"\"}. Si no ves precio, pon 0. Nombre corto y comercial."},{inline_data:{mime_type:file.type,data:base64}}]}]})
       });
       let data=await res.json();
-      let texto=data.candidates?.[0]?.content?.parts?.[0]?.text || "";
-      console.log(texto);
-      // Extraer los 3 datos
-      let nombre=(texto.match(/NOMBRE:\s*(.*)/i)||[])[1]||"";
-      let ref=(texto.match(/REFERENCIA:\s*(.*)/i)||[])[1]||"";
-      let precio=(texto.match(/PRECIO_SUGERIDO:\s*(.*)/i)||[])[1]||"";
-      document.getElementById('nuevoNombre').value=nombre.trim();
-      document.getElementById('nuevoRef').value=ref.trim();
-      document.getElementById('nuevoPrecio').value=precio.trim();
-      document.getElementById('iaTexto').innerHTML=`<b>✅ LA IA LEYÓ:</b><br><b>Nombre:</b> ${nombre}<br><b>Referencia:</b> ${ref}<br><b>Precio sugerido:</b> ${precio}<br><br>Si está mal, corrígelo abajo, brot. Si está bien, solo pon ¿Cuántos hay?`;
-      document.getElementById('nuevoCantidad').focus();
+      let texto=data.candidates[0].content.parts[0].text;
+      texto=texto.replace(/```json|```/g,'').trim();
+      let j=JSON.parse(texto);
+      document.getElementById('nombre').value=j.nombre||'';
+      document.getElementById('ref').value=j.ref||'';
+      document.getElementById('precio').value=j.precio||'';
+      document.getElementById('desc').value=j.desc||'';
+      document.getElementById('status').innerText='✅ ¡Listo! Revisa y dale GUARDAR';
     }catch(err){
-      document.getElementById('iaTexto').innerHTML="❌ Brot, no pudo leer. Revisa que la clave esté bien y que tengas internet, brot. Error: "+err.message;
+      document.getElementById('status').innerText='❌ Error IA: '+err.message+' Revisa tu clave.';
     }
-  }; r.readAsDataURL(f);
+  };
+  reader.readAsDataURL(file);
 }
-// Cargar clave guardada
-window.onload=()=>{let k=localStorage.getItem('gemini_key'); if(k) document.getElementById('apiKey').value=k;};
 
-function mostrar(){
-  let cat=document.getElementById('catSelect').value; let data=getData();
-  let buscar=(document.getElementById('buscarAdmin').value||"").toLowerCase();
-  let lista=data[cat]||[]; document.getElementById('contador').innerText=lista.length;
-  let h="";
-  lista.forEach((p,i)=>{
-    if(!p[0].toLowerCase().includes(buscar)) return;
-    let img=p[5]&&p[5].startsWith('data:image')?`<img src="${p[5]}">`:`<div style="width:80px;height:80px;background:#333;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:35px">${p[5]||'📦'}</div>`;
-    h+=`<div class="card">${img}<div><h4>${p[0]}</h4><p>Ref: ${p[1]}<br>Precio: ${p[2]} | Cant: ${p[3]||1} ${p[4]?`| Talla: ${p[4]}`:""}</p><button class="rojo" onclick="borrar(${i})">🗑️ BORRAR</button></div></div>`;
-  });
-  document.getElementById('lista').innerHTML=h||"<p>No hay productos.</p>";
-}
-function borrar(i){if(!confirm('¿Borrar, brot?'))return;let cat=document.getElementById('catSelect').value;let data=getData();data[cat].splice(i,1);saveData(data);mostrar();}
-function agregar(){
-  let cat=document.getElementById('catSelect').value;let data=getData();
-  let n=document.getElementById('nuevoNombre').value.trim();
-  let ref=document.getElementById('nuevoRef').value.trim();
-  let p=document.getElementById('nuevoPrecio').value.trim();
-  let c=document.getElementById('nuevoCantidad').value.trim()||"1";
-  let t=document.getElementById('nuevoTalla').value.trim()||"";
-  if(!n||!p){alert('Brot, ponga nombre y precio');return;}
-  data[cat].push([n,ref,p,c,t,fotoTemp||"📦"]);
-  saveData(data);
-  document.getElementById('nuevoNombre').value="";document.getElementById('nuevoRef').value="";document.getElementById('nuevoPrecio').value="";document.getElementById('nuevoCantidad').value="";document.getElementById('nuevoTalla').value="";document.getElementById('previewNuevo').src="";fotoTemp="";document.getElementById('iaBox').classList.add('oculto');
-  alert('¡Subido, brot! '+n+' - '+p+' - Cant: '+c);
-  mostrar();
+function guardar(){
+  let p={
+    nombre:document.getElementById('nombre').value,
+    ref:document.getElementById('ref').value,
+    precio:document.getElementById('precio').value,
+    stock:document.getElementById('stock').value,
+    desc:document.getElementById('desc').value,
+    foto:document.getElementById('preview').src||''
+  };
+  if(!p.nombre){ alert('Falta nombre'); return; }
+  let arr=JSON.parse(localStorage.getItem('productos')||'[]');
+  arr.push(p);
+  localStorage.setItem('productos', JSON.stringify(arr));
+  alert('Guardado: '+p.nombre);
+  location.reload();
 }
 </script>
 </body>
