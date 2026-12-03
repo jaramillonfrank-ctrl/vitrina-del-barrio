@@ -1,95 +1,159 @@
 <!DOCTYPE html>
 <html lang="es">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ADMIN - Tienda</title>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Vitrina del Barrio</title>
 <style>
-body{font-family:Arial;background:#f0f0f0;padding:10px}
-.card{background:white;padding:15px;border-radius:12px;margin-bottom:12px}
-input{width:100%;padding:10px;margin:5px 0;border:1px solid #ccc;border-radius:8px;box-sizing:border-box}
-button{width:100%;padding:12px;border:none;border-radius:8px;background:#25D366;color:white;font-weight:bold;margin:5px 0;font-size:16px}
-.btn-blue{background:#007bff}.btn-dark{background:#333}.btn-orange{background:#ff9800}
-img{width:100%;border-radius:10px;margin-top:10px}
-#preview{max-height:300px;object-fit:cover}
+body{font-family:Arial;background:#f8f8f8;padding:12px}
+.card{background:white;padding:14px;border-radius:12px;margin-bottom:12px;position:relative}
+#buscar{width:100%;padding:12px;margin:6px 0;border:1px solid #ccc;border-radius:10px;box-sizing:border-box}
+.precio{color:#25D366;font-weight:bold;font-size:20px}
+img{width:100%;border-radius:10px}
+.fila{display:none;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+.fila button{border:0;border-radius:12px;padding:16px 8px;font-size:15px;font-weight:bold;color:#fff;cursor:pointer}
+#bQue{background:#25D366}#bVend{background:#e74c3c}
+.vendido{opacity:.5}
+.tag{position:absolute;top:10px;right:10px;background:#e74c3c;color:#fff;padding:4px 10px;border-radius:8px;font-weight:bold;font-size:13px}
+#res{display:none;border:2px solid #25D366}
+#res img{max-height:200px;object-fit:cover}
+.opt{display:block;width:100%;text-align:left;background:#f1f1f1;border:0;border-radius:10px;padding:12px;margin:5px 0;font-size:15px;cursor:pointer}
+.sec{background:#222;color:#fff;border:0;border-radius:10px;padding:10px;margin-top:8px;width:100%;cursor:pointer}
+.dueno{font-size:12px;color:#aaa;text-align:center;margin-top:20px;cursor:pointer}
 </style>
 </head>
 <body>
-<h2>📦 ADMIN - En la Nube ☁️</h2>
-<div class="card">
-<b>🔑 Clave IA</b><input id="apiKey" type="password" placeholder="Pega tu clave..." oninput="try{localStorage.setItem('gemini_key',this.value)}catch(e){}">
-<p style="font-size:12px">✅ Nube conectada: 0b95ad94007b8eeba582</p>
+<h2>🏪 Vitrina del Barrio</h2>
+
+<div class="fila" id="botones">
+  <button id="bQue" onclick="iniciar('que')">📷 ¿Qué producto es?</button>
+  <button id="bVend" onclick="iniciar('vendido')">💸 Marcar VENDIDO</button>
 </div>
-<div class="card">
-<button class="btn-blue" onclick="document.getElementById('fileInput').click()">📸 TOMAR FOTO</button>
-<input type="file" id="fileInput" accept="image/*" capture="environment" style="display:none" onchange="procesarFoto(event)">
-<img id="preview" style="display:none"><p id="status">Esperando foto...</p>
-</div>
-<div class="card">
-<b>Nombre</b><input id="nombre">
-<b>Ref</b><input id="ref">
-<b>Precio</b><input id="precio" type="number">
-<b>Stock</b><input id="stock" type="number" value="1">
-<b>Desc</b><input id="desc">
-<button onclick="guardarNube()">💾 GUARDAR EN LA NUBE</button>
-<p id="msg"></p>
-</div>
-<div class="card">
-<b>📋 Productos en la nube: <span id="total">0</span></b>
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<div class="card" id="res"></div>
+
+<input id="buscar" placeholder="Buscar..." oninput="mostrar()">
+<p id="conteo"></p>
+<p id="debug" style="font-size:12px;color:#888"></p>
 <div id="lista"></div>
-<button class="btn-orange" onclick="limpiarDuplicados()">🧹 LIMPIAR DUPLICADOS</button>
-<button class="btn-dark" onclick="cargarNube()">🔄 Recargar desde la nube</button>
-</div>
+<div class="dueno" onclick="modoDueno()">🔒 Modo dueño</div>
+
 <script>
 let BIN_ID="0b95ad94007b8eeba582";
 let NUBE='https://api.npoint.io/';
-window.onload=function(){
-  try{ let k=localStorage.getItem('gemini_key'); if(k) document.getElementById('apiKey').value=k; }catch(e){}
-  cargarNube();
-};
-async function cargarNube(){
+let productos=[], modo=null;
+
+function getKey(){ try{ return localStorage.getItem('gemini_key')||''; }catch(e){ return ''; } }
+function revisarDueno(){ document.getElementById('botones').style.display=getKey()?'grid':'none'; }
+function modoDueno(){
+  let k=prompt('Pega tu clave de Gemini (la misma del ADMIN). Déjalo vacío para salir del modo dueño:',getKey());
+  if(k===null) return;
+  try{ if(k.trim()) localStorage.setItem('gemini_key',k.trim()); else localStorage.removeItem('gemini_key'); }catch(e){}
+  revisarDueno();
+}
+
+async function leerNube(){
+  let r=await fetch(NUBE+BIN_ID+'?t='+Date.now());
+  let arr=await r.json();
+  return Array.isArray(arr)?arr:[];
+}
+async function cargar(){
+  document.getElementById('debug').innerText='☁️ Conectando a la nube...';
+  try{ productos=await leerNube(); document.getElementById('debug').innerText=''; }
+  catch(e){ document.getElementById('debug').innerText='❌ No pude leer la nube: '+e.message; productos=[]; }
+  mostrar();
+}
+function normalizar(t){ return (t||'').toLowerCase().trim().replace(/\s+/g,' ').normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
+function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function agotado(p){ return p.vendido===true || (p.stock!==undefined && p.stock!=='' && parseInt(p.stock)<=0); }
+
+function mostrar(){
+  let q=normalizar(document.getElementById('buscar').value);
+  let f=productos.filter(p=>normalizar(p.nombre).includes(q));
+  let v={}; let unico=[];
+  f.forEach(p=>{ let k=normalizar(p.nombre); if(!v[k]){ v[k]=1; unico.push(p); } });
+  f=unico;
+  document.getElementById('conteo').innerText='Productos: '+f.length;
+  if(f.length==0){ document.getElementById('lista').innerHTML='<p>No hay productos, brot. Guarda uno en el ADMIN, brot.</p>'; return; }
+  document.getElementById('lista').innerHTML=f.map(p=>{
+    let ag=agotado(p);
+    let st=(!ag && p.stock!==undefined && p.stock!=='')?`<br><small>Quedan: ${esc(p.stock)}</small>`:'';
+    return `<div class="card ${ag?'vendido':''}">${ag?'<span class="tag">VENDIDO</span>':''}${p.foto?`<img src="${esc(p.foto)}">`:''}<b>${esc(p.nombre)}</b><br>${esc(p.desc)}<br><span class="precio">$${esc(p.precio)}</span>${st}</div>`;
+  }).join('');
+}
+
+/* ---------- FOTO ---------- */
+function iniciar(m){ modo=m; document.getElementById('cam').click(); }
+
+function reducir(file){return new Promise((ok,fail)=>{
+  let img=new Image(); img.onload=()=>{
+    let r=Math.min(1,800/Math.max(img.width,img.height));
+    let c=document.createElement('canvas'); c.width=img.width*r; c.height=img.height*r;
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    ok(c.toDataURL('image/jpeg',.7));
+  }; img.onerror=fail; img.src=URL.createObjectURL(file);
+});}
+
+async function identificar(foto){
+  let nombres=productos.map(p=>p.nombre);
+  let texto='Mira la foto de un producto. Catálogo: '+JSON.stringify(nombres)+'. Si coincide con uno, responde con ese nombre EXACTO. Si no coincide con ninguno, deja vacío. Devuelve SOLO JSON: {"producto":""}';
+  let res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key='+getKey(),{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({contents:[{parts:[{text:texto},{inline_data:{mime_type:'image/jpeg',data:foto.split(',')[1]}}]}]})});
+  let d=await res.json();
+  let t=d.candidates[0].content.parts[0].text.replace(/```json|```/g,'').trim();
+  return JSON.parse(t).producto||'';
+}
+
+document.getElementById('cam').onchange=async e=>{
+  let f=e.target.files[0]; e.target.value=''; if(!f) return;
+  let foto=await reducir(f);
+  let box=document.getElementById('res'); box.style.display='block';
+  box.innerHTML=`<img src="${foto}"><div id="msg">🤖 Analizando...</div>`;
+  box.scrollIntoView({behavior:'smooth'});
   try{
-    document.getElementById('msg').innerText='☁️ Cargando...';
-    let r=await fetch(NUBE+BIN_ID); let arr=await r.json();
-    if(!Array.isArray(arr)) arr=[];
-    window._productos=arr;
-    document.getElementById('total').innerText=arr.length;
-    document.getElementById('lista').innerHTML=arr.map((p,i)=>'<p>✅ '+p.nombre+' - $'+p.precio+' <button style="width:auto;padding:4px 8px;background:#e53935" onclick="borrarUno('+i+')">X</button></p>').join('');
-    document.getElementById('msg').innerText='✅ Cargado: '+arr.length;
-  }catch(e){ document.getElementById('msg').innerText='❌ Error cargando nube, brot.'; }
-}
-async function subir(arr){ await fetch(NUBE+BIN_ID,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(arr)}); }
-async function guardarNube(){
-  let nombre=document.getElementById('nombre').value.trim(); if(!nombre){alert('Falta nombre, brot');return;}
-  let p={nombre:nombre,ref:document.getElementById('ref').value,precio:document.getElementById('precio').value,stock:document.getElementById('stock').value,desc:document.getElementById('desc').value,foto:document.getElementById('preview').src||''};
-  let arr=window._productos||[];
-  let idx=arr.findIndex(x=>(x.nombre||'').toLowerCase().trim()===nombre.toLowerCase().trim());
-  if(idx>=0) arr[idx]=p; else arr.push(p);
-  document.getElementById('msg').innerText='⏳ Subiendo...';
-  await subir(arr); await cargarNube(); alert('✅ Guardado en la nube: '+p.nombre);
-  document.getElementById('nombre').value=''; document.getElementById('precio').value=''; document.getElementById('desc').value='';
-}
-async function borrarUno(i){ let arr=window._productos||[]; arr.splice(i,1); await subir(arr); cargarNube(); }
-async function limpiarDuplicados(){
-  let arr=window._productos||[]; let v={}; let limpio=[];
-  arr.forEach(p=>{ let k=(p.nombre||'').toLowerCase().trim(); if(!v[k]){v[k]=1; limpio.push(p);} });
-  await subir(limpio); await cargarNube(); alert('✅ Limpio, brot. Quedaron '+limpio.length);
-}
-function achicar(file,cb){ let r=new FileReader(); r.onload=function(e){ let img=new Image(); img.onload=function(){ let c=document.createElement('canvas'); let max=800,w=img.width,h=img.height; if(w>max){h=h*max/w;w=max;} c.width=w;c.height=h; c.getContext('2d').drawImage(img,0,0,w,h); cb(c.toDataURL('image/jpeg',0.7)); }; img.src=e.target.result; }; r.readAsDataURL(file); }
-async function procesarFoto(ev){
-  let file=ev.target.files[0]; if(!file) return; let key=document.getElementById('apiKey').value.trim();
-  achicar(file, async function(chico){
-    document.getElementById('preview').src=chico; document.getElementById('preview').style.display='block';
-    document.getElementById('status').innerText='🤖 Leyendo...';
-    let b64=chico.split(',')[1];
-    try{
-      let res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key='+key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:"Lee esta foto. Devuelve SOLO JSON: {\"nombre\":\"\",\"ref\":\"\",\"precio\":0,\"desc\":\"\"}."},{inline_data:{mime_type:'image/jpeg',data:b64}}]}]})});
-      let d=await res.json(); let t=d.candidates[0].content.parts[0].text.replace(/```json|```/g,'').trim(); let j=JSON.parse(t);
-      document.getElementById('nombre').value=j.nombre||''; document.getElementById('ref').value=j.ref||''; document.getElementById('precio').value=j.precio||''; document.getElementById('desc').value=j.desc||'';
-      document.getElementById('status').innerText='✅ Listo, dale GUARDAR EN LA NUBE';
-    }catch(e){ document.getElementById('status').innerText='❌ '+e.message; }
+    let nom=await identificar(foto);
+    let p=productos.find(x=>normalizar(x.nombre)===normalizar(nom));
+    if(p) return resultado(p,foto);
+    document.getElementById('msg').innerText='No reconocí el producto. Elígelo a mano:';
+  }catch(err){ document.getElementById('msg').innerText='❌ Falló la IA ('+err.message+'). Elígelo a mano:'; }
+  elegir(foto);
+};
+
+function elegir(foto){
+  let box=document.getElementById('res');
+  productos.filter(p=>modo==='que'||!agotado(p)).forEach(p=>{
+    let b=document.createElement('button'); b.className='opt'; b.textContent=p.nombre+' — $'+p.precio;
+    b.onclick=()=>resultado(p,foto);
+    box.appendChild(b);
   });
+  let c=document.createElement('button'); c.className='sec'; c.textContent='Cerrar';
+  c.onclick=()=>box.style.display='none'; box.appendChild(c);
 }
+
+const CERRAR=`<button class="sec" onclick="this.parentNode.style.display='none'">Cerrar</button>`;
+
+async function resultado(p,foto){
+  let box=document.getElementById('res');
+  if(modo==='que'){
+    box.innerHTML=`<img src="${foto}"><b>${esc(p.nombre)}</b><br>${esc(p.desc)}<br><span class="precio">$${esc(p.precio)}</span>${agotado(p)?'<br><b style="color:#e74c3c">Ya está VENDIDO</b>':''}${CERRAR}`;
+    return;
+  }
+  box.innerHTML=`<img src="${foto}"><div>Guardando venta...</div>`;
+  try{
+    let fresco=await leerNube();   // trae lo último para no pisar cambios del ADMIN
+    let q=fresco.find(x=>normalizar(x.nombre)===normalizar(p.nombre));
+    if(!q){ box.innerHTML=`<img src="${foto}"><b>❌ No encontré ese producto en la nube</b>${CERRAR}`; return; }
+    if(agotado(q)){ productos=fresco; mostrar(); box.innerHTML=`<img src="${foto}"><b>${esc(q.nombre)}</b> ya estaba vendido.${CERRAR}`; return; }
+    let s=parseInt(q.stock); if(isNaN(s)) s=1;
+    s=s-1; q.stock=String(s);
+    if(s<=0) q.vendido=true;
+    q.fechaVenta=new Date().toISOString();
+    let r=await fetch(NUBE+BIN_ID,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(fresco)});
+    if(!r.ok) throw new Error(r.status);
+    productos=fresco; mostrar();
+    box.innerHTML=`<img src="${foto}"><b>✅ VENDIDO: ${esc(q.nombre)}</b><br>${s>0?'Quedan '+s:'Se agotó'}${CERRAR}`;
+  }catch(err){ box.innerHTML=`<img src="${foto}"><b>❌ No se guardó: ${esc(err.message)}</b>${CERRAR}`; }
+}
+revisarDueno();
+cargar();
 </script>
 </body>
 </html>
