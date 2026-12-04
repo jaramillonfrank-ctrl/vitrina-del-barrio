@@ -20,7 +20,7 @@ img{width:100%;border-radius:12px;margin-top:8px}
 .dia-head{display:flex;justify-content:space-between;align-items:center;cursor:pointer}
 .pantalla{display:none}.pantalla.activa{display:block}
 .sw-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f0f0f0;gap:8px}
-.sw-btn{width:auto;padding:7px 12px;margin:0;font-size:12px;border-radius:8px}
+.sw-btn{width:auto;padding:7px 11px;margin:0;font-size:12px;border-radius:8px}
 .on{background:#2e7d32;color:#fff}
 .off{background:#c62828;color:#fff}
 .prod-item{border-bottom:1px solid #eee;padding:10px 0;display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -45,7 +45,7 @@ img{width:100%;border-radius:12px;margin-top:8px}
   </div>
 
   <div class="card">
-    <button type="button" class="btn-green btn-big" onclick="irA('agregar')">➕<br>AGREGAR<br><span style="font-size:13px;font-weight:normal">Foto + precio + guardar rápido</span></button>
+    <button type="button" class="btn-green btn-big" onclick="prepararNuevo();irA('agregar')">➕<br>AGREGAR<br><span style="font-size:13px;font-weight:normal">Foto + precio + guardar rápido</span></button>
     <button type="button" class="btn-red btn-big" onclick="irA('vender')">🔴<br>VENDER<br><span style="font-size:13px;font-weight:normal">Marcar vendido + caja del día</span></button>
   </div>
 
@@ -65,10 +65,10 @@ img{width:100%;border-radius:12px;margin-top:8px}
   </div>
 </div>
 
-<!-- AGREGAR -->
+<!-- AGREGAR / EDITAR -->
 <div id="pantallaAgregar" class="pantalla">
   <button type="button" class="btn-gray" onclick="irA('inicio')">⬅️ VOLVER</button>
-  <h2 style="text-align:center">➕ AGREGAR PRODUCTO</h2>
+  <h2 id="tituloAgregar" style="text-align:center">➕ AGREGAR PRODUCTO</h2>
 
   <div class="card">
     <button type="button" class="btn-blue" onclick="document.getElementById('fileInput').click()">📸 TOMAR FOTO</button>
@@ -93,10 +93,11 @@ img{width:100%;border-radius:12px;margin-top:8px}
     <b>Stock inicial</b><input id="stock" type="number" inputmode="numeric" value="10">
     <b>Detalle corto (opcional)</b><input id="desc" placeholder="Ej: Libra / Unidad / 120 mL">
     <button type="button" id="btnGuardar" class="btn-green" onclick="guardarNube()">💾 GUARDAR PRODUCTO</button>
+    <button type="button" id="btnCancelarEdicion" class="btn-gray" style="display:none" onclick="prepararNuevo()">✖️ Cancelar edición</button>
   </div>
 
   <div class="card">
-    <b>📋 Productos (<span id="total2">0</span>) — Interruptor Encendido / Apagado</b>
+    <b>📋 Productos (<span id="total2">0</span>) — Editar · ON/OFF · Borrar</b>
     <div id="lista"></div>
     <button type="button" class="btn-dark" onclick="cargarNube()">🔄 Recargar desde nube</button>
   </div>
@@ -153,6 +154,7 @@ const FONDOS_CAT = {
 };
 
 let DETECTADO = null;
+let INDICE_EDITANDO = -1;
 let ESTADO = {
   vitrinaAbierta: true,
   categoriasAbiertas: {
@@ -206,7 +208,7 @@ function formatearFecha(key) {
 }
 function escapeHtml(s) {
   return String(s || "").replace(/[&<>"']/g, function(m) {
-    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m];
+    return { "&": "&", "<": "<", ">": ">", '"': """, "'": "'" }[m];
   });
 }
 
@@ -228,19 +230,67 @@ function estaEncendido(p) {
   return true;
 }
 
+function prepararNuevo() {
+  INDICE_EDITANDO = -1;
+  document.getElementById("tituloAgregar").innerText = "➕ AGREGAR PRODUCTO";
+  document.getElementById("btnGuardar").innerText = "💾 GUARDAR PRODUCTO";
+  document.getElementById("btnCancelarEdicion").style.display = "none";
+  document.getElementById("nombre").value = "";
+  document.getElementById("precio").value = "";
+  document.getElementById("stock").value = "10";
+  document.getElementById("desc").value = "";
+  document.getElementById("preview").src = "";
+  document.getElementById("preview").style.display = "none";
+  document.getElementById("fileInput").value = "";
+  document.getElementById("status").innerText = "Toma foto o escribe directo y pon el precio.";
+  ULTIMA_FOTO_RAW = null;
+  ULTIMO_BOX = null;
+}
+
+function cargarParaEditar(i) {
+  let p = ESTADO.productos[i];
+  if (!p) return;
+  INDICE_EDITANDO = i;
+  document.getElementById("tituloAgregar").innerText = "✏️ EDITAR PRODUCTO";
+  document.getElementById("btnGuardar").innerText = "💾 ACTUALIZAR PRODUCTO";
+  document.getElementById("btnCancelarEdicion").style.display = "block";
+  document.getElementById("categoria").value = normalizarCategoria(p.categoria || p.negocio, p.nombre);
+  document.getElementById("nombre").value = p.nombre || "";
+  document.getElementById("precio").value = p.precio ?? 0;
+  document.getElementById("stock").value = p.stock ?? 10;
+  document.getElementById("desc").value = p.desc || "";
+  if (p.foto && p.foto.startsWith("data:image")) {
+    document.getElementById("preview").src = p.foto;
+    document.getElementById("preview").style.display = "block";
+  } else {
+    document.getElementById("preview").src = "";
+    document.getElementById("preview").style.display = "none";
+  }
+  document.getElementById("status").innerText = "✏️ Editando \"" + (p.nombre || "") + "\". Cambia nombre o precio y dale ACTUALIZAR.";
+  window.scrollTo(0, 0);
+}
+
+async function borrarProducto(i) {
+  let p = ESTADO.productos[i];
+  if (!p) return;
+  if (!confirm("¿Borrar \"" + p.nombre + "\" de la vitrina?")) return;
+  ESTADO.productos.splice(i, 1);
+  if (INDICE_EDITANDO === i) prepararNuevo();
+  renderTodo();
+  try { await subirNube(); } catch (e) { alert("Error al borrar: " + e.message); }
+}
+
 function renderTodo() {
   let arr = ESTADO.productos || [];
   let h = ESTADO.ventas || {};
   let ventasHoy = h[hoyKey()] || [];
   let totalHoy = ventasHoy.reduce(function(s, v) { return s + (Number(v.precio) || 0); }, 0);
 
-  // Interruptor general
   let btnGen = document.getElementById("btnVitrinaAbierta");
   let abierta = ESTADO.vitrinaAbierta !== false;
   btnGen.innerText = abierta ? "ABIERTO" : "CERRADO";
   btnGen.className = "sw-btn " + (abierta ? "on" : "off");
 
-  // Interruptores por categoría
   if (!ESTADO.categoriasAbiertas || typeof ESTADO.categoriasAbiertas !== "object") {
     ESTADO.categoriasAbiertas = {};
   }
@@ -267,16 +317,19 @@ function renderTodo() {
     }).join("");
   }
 
-  // Lista de productos con interruptor Encendido / Apagado
   document.getElementById("lista").innerHTML = arr.map(function(p, i) {
     let cat = normalizarCategoria(p.categoria || p.negocio, p.nombre);
     let on = estaEncendido(p);
     return '<div class="prod-item">' +
-      '<div>' +
+      '<div style="flex:1">' +
         '<span class="badge-cat">' + escapeHtml(cat) + '</span> <b>' + escapeHtml(p.nombre) + '</b><br>' +
         '<small style="color:#555">$' + (Number(p.precio) || 0).toLocaleString("es-CO") + (p.desc ? " · " + escapeHtml(p.desc) : "") + '</small>' +
       '</div>' +
-      '<button type="button" class="sw-btn ' + (on ? "on" : "off") + '" onclick="toggleProducto(' + i + ')">' + (on ? "ENCENDIDO" : "APAGADO") + '</button>' +
+      '<div style="display:flex;gap:5px;align-items:center">' +
+        '<button type="button" class="sw-btn" style="background:#007bff;color:#fff" onclick="cargarParaEditar(' + i + ')">✏️</button>' +
+        '<button type="button" class="sw-btn ' + (on ? "on" : "off") + '" onclick="toggleProducto(' + i + ')">' + (on ? "ON" : "OFF") + '</button>' +
+        '<button type="button" class="sw-btn" style="background:#333;color:#fff" onclick="borrarProducto(' + i + ')">🗑️</button>' +
+      '</div>' +
     '</div>';
   }).join("");
 
@@ -422,6 +475,15 @@ async function guardarNube() {
     let fotoVal = prevSrc.startsWith("data:image") ? prevSrc : "";
     let cat = normalizarCategoria(document.getElementById("categoria").value, n);
 
+    let idx = INDICE_EDITANDO >= 0
+      ? INDICE_EDITANDO
+      : ESTADO.productos.findIndex(function(x) {
+          return (x.nombre || "").toLowerCase().trim() === n.toLowerCase().trim();
+        });
+
+    let previo = idx >= 0 ? ESTADO.productos[idx] : null;
+    if (!fotoVal && previo && previo.foto) fotoVal = previo.foto;
+
     let p = {
       categoria: cat,
       nombre: n,
@@ -429,31 +491,17 @@ async function guardarNube() {
       stock: stockNum,
       desc: document.getElementById("desc").value.trim(),
       foto: fotoVal,
-      activo: true,
+      activo: previo ? (previo.activo !== false) : true,
       vendido: false
     };
 
-    let idx = ESTADO.productos.findIndex(function(x) {
-      return (x.nombre || "").toLowerCase().trim() === n.toLowerCase().trim();
-    });
-    if (!fotoVal && idx >= 0 && ESTADO.productos[idx].foto) p.foto = ESTADO.productos[idx].foto;
     if (idx >= 0) ESTADO.productos[idx] = p;
     else ESTADO.productos.push(p);
 
     await subirNube();
     renderTodo();
     alert("✅ Guardado en " + cat + ": " + n);
-
-    document.getElementById("nombre").value = "";
-    document.getElementById("precio").value = "";
-    document.getElementById("stock").value = "10";
-    document.getElementById("desc").value = "";
-    document.getElementById("preview").src = "";
-    document.getElementById("preview").style.display = "none";
-    document.getElementById("fileInput").value = "";
-    document.getElementById("status").innerText = "Toma foto o escribe directo y pon el precio.";
-    ULTIMA_FOTO_RAW = null;
-    ULTIMO_BOX = null;
+    prepararNuevo();
     irA("inicio");
   } catch (e) {
     alert("❌ No se pudo guardar en nube: " + e.message);
@@ -507,7 +555,7 @@ async function confirmarVendido() {
   }
 }
 
-// ===== FOTO + RECORTE + FONDO (CON RESPALDO SIN ERRORES) =====
+// ===== FOTO + RECORTE + FONDO =====
 function achicar(file, cb) {
   let r = new FileReader();
   r.onload = function(e) {
