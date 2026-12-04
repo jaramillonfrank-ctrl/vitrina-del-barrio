@@ -5,53 +5,120 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Vitrina del Barrio</title>
 <style>
-body{font-family:Arial,sans-serif;background:#f4f6f9;padding:12px;margin:0;color:#222}
-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-h2{margin:0;font-size:22px}
-input{width:100%;padding:12px;border:1px solid #ccc;border-radius:12px;box-sizing:border-box;font-size:15px;margin-bottom:12px;background:#fff}
+body{font-family:Arial,sans-serif;background:#f4f6f9;padding:12px 12px 96px;margin:0;color:#222}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+h2{margin:0;font-size:21px}
+input,select{width:100%;padding:11px;border:1px solid #ccc;border-radius:12px;box-sizing:border-box;font-size:15px;background:#fff}
+.buscador{margin-bottom:10px}
 .grid-negocios{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-.neg-card{background:#fff;border-radius:16px;padding:18px 12px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.07);cursor:pointer;border:2px solid transparent;transition:transform .12s}
+.neg-card{background:#fff;border-radius:16px;padding:18px 12px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.07);cursor:pointer;border:2px solid transparent}
 .neg-card:active{transform:scale(.97)}
-.neg-icon{font-size:38px;display:block;margin-bottom:6px}
+.neg-icon{font-size:36px;display:block;margin-bottom:6px}
 .neg-title{font-weight:bold;font-size:16px;display:block}
-.neg-count{font-size:12px;color:#666;margin-top:4px;display:block}
+.neg-count{font-size:12px;color:#555;margin-top:4px;display:block}
 .btn-volver{background:#333;color:#fff;border:none;padding:10px 14px;border-radius:10px;font-weight:bold;cursor:pointer;margin-bottom:12px;font-size:14px}
 .grid-prods{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .card{background:#fff;padding:10px;border-radius:14px;box-shadow:0 2px 6px rgba(0,0,0,.06);display:flex;flex-direction:column;justify-content:space-between}
 .card img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;margin-bottom:8px}
-.precio{color:#1b8a3c;font-weight:bold;font-size:18px;margin-top:4px}
-.vendido{opacity:.5}
+.precio{color:#1b8a3c;font-weight:bold;font-size:17px;margin-top:4px}
+.vendido{opacity:.55}
 .etiqueta{background:#e53935;color:#fff;padding:3px 7px;border-radius:6px;font-size:11px;display:inline-block}
 .cat-tag{font-size:11px;color:#555;background:#eef2f7;padding:2px 6px;border-radius:6px;display:inline-block;margin-bottom:4px}
+.btn-add{width:100%;margin-top:8px;padding:9px;border:none;border-radius:10px;background:#25D366;color:#fff;font-weight:bold;cursor:pointer;font-size:13px}
+.btn-add:disabled{background:#bbb;cursor:not-allowed}
+.barra-carrito{position:fixed;left:0;right:0;bottom:0;background:#1b5e20;color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 -3px 10px rgba(0,0,0,.15);z-index:20}
+.barra-carrito button{background:#fff;color:#1b5e20;border:none;padding:10px 14px;border-radius:10px;font-weight:bold;cursor:pointer;font-size:14px}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;z-index:40}
+.modal-bg.abierto{display:flex}
+.modal-box{background:#fff;width:100%;max-height:88vh;overflow-y:auto;border-radius:20px 20px 0 0;padding:16px;box-sizing:border-box}
+.fila-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #eee;font-size:14px}
+.qty-btn{border:none;background:#e0e0e0;color:#222;width:28px;height:28px;border-radius:8px;font-weight:bold;cursor:pointer}
+.btn-wa{width:100%;padding:14px;border:none;border-radius:12px;background:#25D366;color:#fff;font-weight:bold;font-size:16px;cursor:pointer;margin-top:10px}
+.caja-pago{background:#f1f8e9;border:1px solid #c5e1a5;padding:10px;border-radius:12px;margin:10px 0;font-size:13px}
+#estadoNube{font-size:12px;color:#666;margin:0 0 10px}
 </style>
 </head>
 <body>
 
+<!-- CONFIGURA AQUÍ TU WHATSAPP Y DATOS DE CUENTA -->
+<script>
+const CONFIG_ARRANQUE = {
+  BIN_ID: "0b95ad94007b8eeba582",
+  WHATSAPP_NUMERO: "573000000000", // Cambia por tu número con código de país, sin + ni espacios (ej: 573001234567)
+  PORCENTAJE_SERVICIO: 10, // % que sumas sobre el subtotal de productos
+  VALOR_DOMICILIO: 4000,   // Valor base del domicilio en COP
+  VALOR_BOLSA: 500,        // Valor por bolsa de la app (0 si va incluido en el servicio)
+  CUENTA_RESUMEN: "Nequi / Daviplata / Transferencia: 300 000 0000 (A nombre de tu cuenta)"
+};
+</script>
+
 <header>
   <h2>🏪 Vitrina del Barrio</h2>
-  <button onclick="cargar()" style="border:none;background:#e8f5e9;color:#1b5e20;padding:8px 12px;border-radius:10px;font-weight:bold;cursor:pointer">🔄 Actualizar</button>
+  <button type="button" onclick="cargar()" style="border:none;background:#e8f5e9;color:#1b5e20;padding:8px 12px;border-radius:10px;font-weight:bold;cursor:pointer">🔄 Actualizar</button>
 </header>
 
-<input id="buscar" placeholder="🔍 Buscar producto en todo el barrio..." oninput="render()">
+<input id="buscar" class="buscador" placeholder="🔍 Buscar producto en todo el barrio..." oninput="render()">
+<p id="estadoNube">Cargando negocios...</p>
 
-<!-- VISTA 1: DIRECTORIO DE NEGOCIOS -->
 <div id="vistaNegocios">
   <p style="margin:0 0 10px;color:#555;font-size:14px">Toca un negocio para ver sus productos:</p>
   <div class="grid-negocios" id="gridNegocios"></div>
 </div>
 
-<!-- VISTA 2: PRODUCTOS DEL NEGOCIO O RESULTADOS DE BÚSQUEDA -->
 <div id="vistaProductos" style="display:none">
-  <button id="btnVolver" class="btn-volver" onclick="volverNegocios()">⬅️ Volver a todos los negocios</button>
+  <button type="button" class="btn-volver" onclick="volverNegocios()">⬅️ Volver a todos los negocios</button>
   <h3 id="tituloSeccion" style="margin:0 0 6px"></h3>
   <p id="conteo" style="margin:0 0 10px;color:#666;font-size:13px"></p>
   <div class="grid-prods" id="lista"></div>
 </div>
 
+<div class="barra-carrito" id="barraCarrito">
+  <div>
+    <div style="font-size:12px;opacity:.9">Pedido listo para enviar</div>
+    <b id="resumenBarra">0 productos · $0</b>
+  </div>
+  <button type="button" onclick="abrirModal()">Ver pedido</button>
+</div>
+
+<div class="modal-bg" id="modalPedido" onclick="cerrarModalFondo(event)">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3 style="margin:0">🛒 Tu Pedido</h3>
+      <button type="button" onclick="cerrarModal()" style="border:none;background:#eee;padding:6px 10px;border-radius:8px;font-weight:bold;cursor:pointer">✕</button>
+    </div>
+
+    <div id="itemsCarrito" style="margin-top:10px"></div>
+
+    <div style="margin-top:10px">
+      <label style="font-size:12px;font-weight:bold;display:block;margin-bottom:4px">Bolsas de la app para empacar</label>
+      <select id="cantBolsas" onchange="renderModal()">
+        <option value="1">1 bolsa de la app</option>
+        <option value="2" selected>2 bolsas de la app</option>
+        <option value="3">3 bolsas de la app</option>
+        <option value="4">4 bolsas de la app</option>
+      </select>
+    </div>
+
+    <div class="caja-pago" id="desgloseCostos"></div>
+
+    <label style="font-size:12px;font-weight:bold;display:block;margin-top:8px">¿Cómo vas a pagar?</label>
+    <select id="metodoPago">
+      <option value="Transferencia / Nequi / Daviplata a la cuenta">Transferencia / Nequi / Daviplata a la cuenta</option>
+      <option value="Efectivo al recibir">Efectivo al recibir</option>
+    </select>
+
+    <input id="nombreCliente" placeholder="Tu nombre" style="margin-top:8px">
+    <input id="direccionCliente" placeholder="Dirección o punto de entrega en el barrio" style="margin-top:8px">
+    <input id="notaCliente" placeholder="Notas (ej: papas bien lavadas, cambiar si no hay)" style="margin-top:8px">
+
+    <button type="button" class="btn-wa" onclick="enviarPorWhatsApp()">📲 Enviar pedido y pagar por WhatsApp</button>
+  </div>
+</div>
+
 <script>
-const BIN_ID = "0b95ad94007b8eeba582";
 let productos = [];
 let negocioActivo = null;
+let carrito = [];
 
 const NEGOCIOS = [
   { nombre: "Farmacia",        icon: "💊", color: "#e3f2fd" },
@@ -63,6 +130,10 @@ const NEGOCIOS = [
   { nombre: "Tienda General",  icon: "🛒", color: "#f3e5f5" }
 ];
 
+function formatoCOP(n) {
+  return "$" + (Number(n) || 0).toLocaleString("es-CO");
+}
+
 function normalizarNegocio(cat, nombreProd) {
   let t = ((cat || "") + " " + (nombreProd || "")).toLowerCase();
   if (t.includes("farmac") || t.includes("medic") || t.includes("acetamin") || t.includes("ibuprof") || t.includes("jarabe")) return "Farmacia";
@@ -70,30 +141,14 @@ function normalizarNegocio(cat, nombreProd) {
   if (t.includes("ferret") || t.includes("herram") || t.includes("tornill") || t.includes("cemento") || t.includes("tubo")) return "Ferretería";
   if (t.includes("panad") || t.includes("pan ") || t.includes("buñuelo") || t.includes("pandebono") || t.includes("torta")) return "Panadería";
   if (t.includes("comida") || t.includes("hamburg") || t.includes("perro") || t.includes("pizza") || t.includes("salchipapa")) return "Comidas Rápidas";
-  if (t.includes("legumb") || t.includes("verdura") || t.includes("fruta") || t.includes("papa") || t.includes("tomate") || t.includes("cebolla") || t.includes("plátano") || t.includes("platano")) return "Legumbrería";
+  if (t.includes("legumb") || t.includes("verdura") || t.includes("fruta") || t.includes("papa") || t.includes("tomate") || t.includes("cebolla") || t.includes("platano") || t.includes("plátano")) return "Legumbrería";
   return "Tienda General";
 }
 
 function escapeHtml(s) {
-  return String(s || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
-}
-
-async function cargar() {
-  try {
-    let r = await fetch("https://api.npoint.io/" + BIN_ID + "?t=" + Date.now());
-    let data = await r.json();
-    let arr = Array.isArray(data) ? data : (data && Array.isArray(data.productos) ? data.productos : []);
-    // Quitar duplicados por nombre manteniendo el más reciente
-    let mapa = new Map();
-    arr.forEach(p => {
-      let k = (p.nombre || "").toLowerCase().trim();
-      if (k) mapa.set(k, { ...p, negocio: normalizarNegocio(p.negocio, p.nombre) });
-    });
-    productos = Array.from(mapa.values());
-  } catch (e) {
-    productos = [];
-  }
-  render();
+  return String(s || "").replace(/[&<>"']/g, function(m) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m];
+  });
 }
 
 function abrirNegocio(nombre) {
@@ -108,20 +163,144 @@ function volverNegocios() {
   render();
 }
 
+function agregarAlCarrito(idx) {
+  let p = productos[idx];
+  if (!p) return;
+  let agotado = p.vendido || Number(p.stock ?? 1) <= 0;
+  if (agotado) return;
+  let existente = carrito.find(function(item) { return item.nombre === p.nombre; });
+  if (existente) {
+    existente.cant += 1;
+  } else {
+    carrito.push({
+      nombre: p.nombre,
+      negocio: p.negocio,
+      precio: Number(p.precio) || 0,
+      cant: 1
+    });
+  }
+  actualizarBarra();
+}
+
+function cambiarCant(nombre, delta) {
+  let item = carrito.find(function(x) { return x.nombre === nombre; });
+  if (!item) return;
+  item.cant += delta;
+  if (item.cant <= 0) {
+    carrito = carrito.filter(function(x) { return x.nombre !== nombre; });
+  }
+  actualizarBarra();
+  renderModal();
+}
+
+function calcularTotales() {
+  let subtotal = carrito.reduce(function(acc, it) { return acc + (Number(it.precio) || 0) * it.cant; }, 0);
+  let servicio = Math.round(subtotal * ((Number(CONFIG_ARRANQUE.PORCENTAJE_SERVICIO) || 0) / 100));
+  let bolsasCant = Number(document.getElementById("cantBolsas")?.value || 2);
+  let totalBolsas = carrito.length ? bolsasCant * (Number(CONFIG_ARRANQUE.VALOR_BOLSA) || 0) : 0;
+  let domicilio = carrito.length ? (Number(CONFIG_ARRANQUE.VALOR_DOMICILIO) || 0) : 0;
+  let totalFinal = subtotal + servicio + totalBolsas + domicilio;
+  return { subtotal, servicio, bolsasCant, totalBolsas, domicilio, totalFinal };
+}
+
+function actualizarBarra() {
+  let cantTotal = carrito.reduce(function(acc, it) { return acc + it.cant; }, 0);
+  let t = calcularTotales();
+  document.getElementById("resumenBarra").innerText = cantTotal + (cantTotal === 1 ? " producto · " : " productos · ") + formatoCOP(t.totalFinal);
+}
+
+function abrirModal() {
+  renderModal();
+  document.getElementById("modalPedido").classList.add("abierto");
+}
+
+function cerrarModal() {
+  document.getElementById("modalPedido").classList.remove("abierto");
+}
+
+function cerrarModalFondo(ev) {
+  if (ev.target.id === "modalPedido") cerrarModal();
+}
+
+function renderModal() {
+  let cont = document.getElementById("itemsCarrito");
+  if (!carrito.length) {
+    cont.innerHTML = "<p style='color:#666;font-size:14px'>Aún no has agregado productos. Toca un negocio y añade lo que necesites.</p>";
+  } else {
+    cont.innerHTML = carrito.map(function(it) {
+      return '<div class="fila-item">' +
+        '<div><b>' + escapeHtml(it.nombre) + '</b><br><small style="color:#666">' + escapeHtml(it.negocio) + ' · ' + formatoCOP(it.precio) + ' c/u</small></div>' +
+        '<div style="display:flex;align-items:center;gap:6px">' +
+          '<button type="button" class="qty-btn" onclick="cambiarCant(\'' + escapeHtml(it.nombre).replace(/'/g, "\\'") + '\', -1)">-</button>' +
+          '<b>' + it.cant + '</b>' +
+          '<button type="button" class="qty-btn" onclick="cambiarCant(\'' + escapeHtml(it.nombre).replace(/'/g, "\\'") + '\', 1)">+</button>' +
+        '</div>' +
+      '</div>';
+    }).join("");
+  }
+
+  let t = calcularTotales();
+  document.getElementById("desgloseCostos").innerHTML =
+    '<div class="fila-item" style="border:none;padding:3px 0"><span>Subtotal productos:</span><b>' + formatoCOP(t.subtotal) + '</b></div>' +
+    '<div class="fila-item" style="border:none;padding:3px 0"><span>Gestión / % (' + (CONFIG_ARRANQUE.PORCENTAJE_SERVICIO || 0) + '%):</span><b>' + formatoCOP(t.servicio) + '</b></div>' +
+    '<div class="fila-item" style="border:none;padding:3px 0"><span>Bolsas de la app (' + t.bolsasCant + '):</span><b>' + formatoCOP(t.totalBolsas) + '</b></div>' +
+    '<div class="fila-item" style="border:none;padding:3px 0"><span>Domicilio:</span><b>' + formatoCOP(t.domicilio) + '</b></div>' +
+    '<div class="fila-item" style="border-top:1px solid #c5e1a5;border-bottom:none;padding-top:6px;margin-top:4px;font-size:16px"><span><b>Total a pagar:</b></span><b style="color:#1b5e20">' + formatoCOP(t.totalFinal) + '</b></div>' +
+    '<div style="margin-top:6px;color:#33691e;font-size:12px"><b>Cuenta para pagos:</b> ' + escapeHtml(CONFIG_ARRANQUE.CUENTA_RESUMEN) + '</div>';
+}
+
+function enviarPorWhatsApp() {
+  if (!carrito.length) {
+    alert("Agrega al menos un producto antes de enviar el pedido.");
+    return;
+  }
+  let nombre = document.getElementById("nombreCliente").value.trim() || "Cliente del barrio";
+  let dir = document.getElementById("direccionCliente").value.trim() || "Por confirmar";
+  let nota = document.getElementById("notaCliente").value.trim();
+  let metodo = document.getElementById("metodoPago").value;
+  let t = calcularTotales();
+
+  let lineas = carrito.map(function(it) {
+    return "• " + it.cant + "x " + it.nombre + " (" + it.negocio + ") — " + formatoCOP(it.precio * it.cant);
+  });
+
+  let msg = [
+    "🛒 *NUEVO PEDIDO - VITRINA DEL BARRIO*",
+    "👤 Cliente: " + nombre,
+    "📍 Entrega: " + dir,
+    "💳 Pago: " + metodo,
+    "",
+    "*Productos:*",
+    ...lineas,
+    "",
+    "Subtotal: " + formatoCOP(t.subtotal),
+    "Servicio (" + (CONFIG_ARRANQUE.PORCENTAJE_SERVICIO || 0) + "%): " + formatoCOP(t.servicio),
+    "Bolsas de la app (" + t.bolsasCant + "): " + formatoCOP(t.totalBolsas),
+    "Domicilio: " + formatoCOP(t.domicilio),
+    "*TOTAL: " + formatoCOP(t.totalFinal) + "*",
+    nota ? "\n📝 Nota: " + nota : "",
+    "\nCuenta: " + CONFIG_ARRANQUE.CUENTA_RESUMEN
+  ].filter(Boolean).join("\n");
+
+  let url = "https://wa.me/" + CONFIG_ARRANQUE.WHATSAPP_NUMERO + "?text=" + encodeURIComponent(msg);
+  window.open(url, "_blank");
+}
+
 function render() {
   let q = (document.getElementById("buscar").value || "").toLowerCase().trim();
 
-  // Si no hay negocio seleccionado y no está buscando, mostrar los negocios
   if (!negocioActivo && !q) {
     document.getElementById("vistaNegocios").style.display = "block";
     document.getElementById("vistaProductos").style.display = "none";
-    document.getElementById("gridNegocios").innerHTML = NEGOCIOS.map(n => {
-      let cant = productos.filter(p => p.negocio === n.nombre && !p.vendido && Number(p.stock ?? 1) > 0).length;
-      return `<div class="neg-card" style="background:${n.color}" onclick="abrirNegocio('${n.nombre}')">
-        <span class="neg-icon">${n.icon}</span>
-        <span class="neg-title">${n.nombre}</span>
-        <span class="neg-count">${cant} disponible${cant === 1 ? "" : "s"}</span>
-      </div>`;
+    document.getElementById("gridNegocios").innerHTML = NEGOCIOS.map(function(n) {
+      let cant = productos.filter(function(p) {
+        return p.negocio === n.nombre && !p.vendido && Number(p.stock ?? 1) > 0;
+      }).length;
+      return '<div class="neg-card" style="background:' + n.color + '" onclick="abrirNegocio(\'' + n.nombre + '\')">' +
+        '<span class="neg-icon">' + n.icon + '</span>' +
+        '<span class="neg-title">' + escapeHtml(n.nombre) + '</span>' +
+        '<span class="neg-count">' + cant + (cant === 1 ? " disponible" : " disponibles") + '</span>' +
+      '</div>';
     }).join("");
     return;
   }
@@ -129,15 +308,16 @@ function render() {
   document.getElementById("vistaNegocios").style.display = "none";
   document.getElementById("vistaProductos").style.display = "block";
 
-  let filtrados = productos.filter(p => {
+  let filtrados = productos.filter(function(p) {
     let matchNeg = negocioActivo ? p.negocio === negocioActivo : true;
-    let matchText = q ? ((p.nombre || "").toLowerCase().includes(q) || (p.desc || "").toLowerCase().includes(q)) : true;
+    let matchText = q ? (((p.nombre || "").toLowerCase().includes(q)) || ((p.desc || "").toLowerCase().includes(q))) : true;
     return matchNeg && matchText;
   });
 
+  let negObj = NEGOCIOS.find(function(x) { return x.nombre === negocioActivo; });
   document.getElementById("tituloSeccion").innerText = negocioActivo
-    ? (NEGOCIOS.find(x => x.nombre === negocioActivo)?.icon || "🏪") + " " + negocioActivo
-    : "🔍 Resultados para \"" + q + "\"";
+    ? ((negObj ? negObj.icon : "🏪") + " " + negocioActivo)
+    : ('🔍 Resultados para "' + q + '"');
   document.getElementById("conteo").innerText = "Productos encontrados: " + filtrados.length;
 
   if (!filtrados.length) {
@@ -145,23 +325,50 @@ function render() {
     return;
   }
 
-  document.getElementById("lista").innerHTML = filtrados.map(p => {
+  document.getElementById("lista").innerHTML = filtrados.map(function(p) {
     let agotado = p.vendido || Number(p.stock ?? 1) <= 0;
-    return `<div class="card ${agotado ? "vendido" : ""}">
-      <div>
-        ${p.foto ? `<img src="${p.foto}" alt="${escapeHtml(p.nombre)}">` : ""}
-        <span class="cat-tag">${escapeHtml(p.negocio)}</span><br>
-        <b>${escapeHtml(p.nombre)}</b> ${agotado ? '<span class="etiqueta">AGOTADO</span>' : ""}
-        <div style="font-size:12px;color:#666;margin-top:3px">${escapeHtml(p.desc || "")}</div>
-      </div>
-      <div>
-        <div class="precio">$${(Number(p.precio) || 0).toLocaleString("es-CO")}</div>
-        <div style="font-size:11px;color:#777">Stock: ${Number(p.stock ?? 0)}</div>
-      </div>
-    </div>`;
+    let idxReal = productos.findIndex(function(x) { return x.nombre === p.nombre; });
+    return '<div class="card ' + (agotado ? "vendido" : "") + '">' +
+      '<div>' +
+        (p.foto ? '<img src="' + p.foto + '" alt="' + escapeHtml(p.nombre) + '">' : "") +
+        '<span class="cat-tag">' + escapeHtml(p.negocio) + '</span><br>' +
+        '<b>' + escapeHtml(p.nombre) + '</b> ' + (agotado ? '<span class="etiqueta">AGOTADO</span>' : "") +
+        '<div style="font-size:12px;color:#666;margin-top:3px">' + escapeHtml(p.desc || "") + '</div>' +
+      '</div>' +
+      '<div>' +
+        '<div class="precio">' + formatoCOP(p.precio) + '</div>' +
+        '<div style="font-size:11px;color:#777">Stock: ' + Number(p.stock ?? 0) + '</div>' +
+        '<button type="button" class="btn-add" ' + (agotado ? "disabled" : "") + ' onclick="agregarAlCarrito(' + idxReal + ')">' + (agotado ? "Agotado" : "+ Agregar al pedido") + '</button>' +
+      '</div>' +
+    '</div>';
   }).join("");
 }
 
+async function cargar() {
+  document.getElementById("estadoNube").innerText = "Sincronizando con la nube...";
+  try {
+    let r = await fetch("https://api.npoint.io/" + CONFIG_ARRANQUE.BIN_ID + "?t=" + Date.now());
+    let data = await r.json();
+    let arr = Array.isArray(data) ? data : (data && Array.isArray(data.productos) ? data.productos : []);
+    let mapa = new Map();
+    arr.forEach(function(p) {
+      let k = (p.nombre || "").toLowerCase().trim();
+      if (k) {
+        mapa.set(k, Object.assign({}, p, { negocio: normalizarNegocio(p.negocio, p.nombre) }));
+      }
+    });
+    productos = Array.from(mapa.values());
+    document.getElementById("estadoNube").innerText = "Nube conectada · " + productos.length + " productos";
+  } catch (e) {
+    productos = [];
+    document.getElementById("estadoNube").innerText = "Mostrando negocios (sin conexión a nube ahora)";
+  }
+  render();
+  actualizarBarra();
+}
+
+actualizarBarra();
+render();
 cargar();
 </script>
 </body>
