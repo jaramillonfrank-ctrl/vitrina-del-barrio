@@ -29,7 +29,6 @@ img{width:100%;border-radius:12px;margin-top:8px}
 </head>
 <body>
 
-<!-- INICIO -->
 <div id="pantallaInicio" class="pantalla activa">
   <h2 style="text-align:center;margin:6px 0">📦 MI VITRINA - ADMIN</h2>
   <p style="text-align:center;color:#666;margin:0 0 10px;font-size:13px">Control de horario, productos y caja</p>
@@ -65,7 +64,6 @@ img{width:100%;border-radius:12px;margin-top:8px}
   </div>
 </div>
 
-<!-- AGREGAR / EDITAR -->
 <div id="pantallaAgregar" class="pantalla">
   <button type="button" class="btn-gray" onclick="irA('inicio')">⬅️ VOLVER</button>
   <h2 id="tituloAgregar" style="text-align:center">➕ AGREGAR PRODUCTO</h2>
@@ -103,7 +101,6 @@ img{width:100%;border-radius:12px;margin-top:8px}
   </div>
 </div>
 
-<!-- VENDER -->
 <div id="pantallaVender" class="pantalla">
   <button type="button" class="btn-gray" onclick="irA('inicio')">⬅️ VOLVER</button>
   <h2 style="text-align:center">🔴 VENDER</h2>
@@ -127,7 +124,6 @@ img{width:100%;border-radius:12px;margin-top:8px}
   </div>
 </div>
 
-<!-- HISTORIAL -->
 <div id="pantallaHistorial" class="pantalla">
   <button type="button" class="btn-gray" onclick="irA('inicio')">⬅️ VOLVER</button>
   <h2 style="text-align:center">📒 REGISTRO DE CADA DÍA</h2>
@@ -182,9 +178,7 @@ function irA(p) {
   if (p === "agregar") document.getElementById("pantallaAgregar").classList.add("activa");
   if (p === "vender") document.getElementById("pantallaVender").classList.add("activa");
   if (p === "historial") document.getElementById("pantallaHistorial").classList.add("activa");
-  if (p === "inicio" || p === "vender" || p === "historial" || p === "agregar") {
-    cargarNube();
-  }
+  cargarNube();
   window.scrollTo(0, 0);
 }
 
@@ -208,7 +202,7 @@ function formatearFecha(key) {
 }
 function escapeHtml(s) {
   return String(s || "").replace(/[&<>"']/g, function(m) {
-    return { "&": "&", "<": "<", ">": ">", '"': """, "'": "'" }[m];
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m];
   });
 }
 
@@ -418,7 +412,6 @@ function verHistorialCompleto() {
   alert(texto);
 }
 
-// ===== NUBE =====
 async function cargarNube() {
   try {
     let r = await fetch(NUBE + BIN_ID + "?t=" + Date.now());
@@ -555,7 +548,6 @@ async function confirmarVendido() {
   }
 }
 
-// ===== FOTO + RECORTE + FONDO =====
 function achicar(file, cb) {
   let r = new FileReader();
   r.onload = function(e) {
