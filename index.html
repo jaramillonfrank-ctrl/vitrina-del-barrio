@@ -1,24 +1,167 @@
 <!DOCTYPE html>
 <html lang="es">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Vitrina del Barrio</title>
-<style>body{font-family:Arial;background:#f8f8f8;padding:12px}input{width:100%;padding:12px;border:1px solid #ccc;border-radius:10px;box-sizing:border-box}.card{background:white;padding:14px;border-radius:12px;margin-bottom:12px}.precio{color:#25D366;font-weight:bold;font-size:20px}img{width:100%;border-radius:10px}.vendido{opacity:.5}.etiqueta{background:#e53935;color:white;padding:4px 8px;border-radius:6px;font-size:12px}</style>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vitrina del Barrio</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f4f6f9;padding:12px;margin:0;color:#222}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+h2{margin:0;font-size:22px}
+input{width:100%;padding:12px;border:1px solid #ccc;border-radius:12px;box-sizing:border-box;font-size:15px;margin-bottom:12px;background:#fff}
+.grid-negocios{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.neg-card{background:#fff;border-radius:16px;padding:18px 12px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.07);cursor:pointer;border:2px solid transparent;transition:transform .12s}
+.neg-card:active{transform:scale(.97)}
+.neg-icon{font-size:38px;display:block;margin-bottom:6px}
+.neg-title{font-weight:bold;font-size:16px;display:block}
+.neg-count{font-size:12px;color:#666;margin-top:4px;display:block}
+.btn-volver{background:#333;color:#fff;border:none;padding:10px 14px;border-radius:10px;font-weight:bold;cursor:pointer;margin-bottom:12px;font-size:14px}
+.grid-prods{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.card{background:#fff;padding:10px;border-radius:14px;box-shadow:0 2px 6px rgba(0,0,0,.06);display:flex;flex-direction:column;justify-content:space-between}
+.card img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;margin-bottom:8px}
+.precio{color:#1b8a3c;font-weight:bold;font-size:18px;margin-top:4px}
+.vendido{opacity:.5}
+.etiqueta{background:#e53935;color:#fff;padding:3px 7px;border-radius:6px;font-size:11px;display:inline-block}
+.cat-tag{font-size:11px;color:#555;background:#eef2f7;padding:2px 6px;border-radius:6px;display:inline-block;margin-bottom:4px}
+</style>
 </head>
 <body>
-<h2>🏪 Vitrina del Barrio</h2>
-<input id="buscar" placeholder="Buscar..." oninput="mostrar()">
-<p id="conteo"></p><div id="lista"></div>
+
+<header>
+  <h2>🏪 Vitrina del Barrio</h2>
+  <button onclick="cargar()" style="border:none;background:#e8f5e9;color:#1b5e20;padding:8px 12px;border-radius:10px;font-weight:bold;cursor:pointer">🔄 Actualizar</button>
+</header>
+
+<input id="buscar" placeholder="🔍 Buscar producto en todo el barrio..." oninput="render()">
+
+<!-- VISTA 1: DIRECTORIO DE NEGOCIOS -->
+<div id="vistaNegocios">
+  <p style="margin:0 0 10px;color:#555;font-size:14px">Toca un negocio para ver sus productos:</p>
+  <div class="grid-negocios" id="gridNegocios"></div>
+</div>
+
+<!-- VISTA 2: PRODUCTOS DEL NEGOCIO O RESULTADOS DE BÚSQUEDA -->
+<div id="vistaProductos" style="display:none">
+  <button id="btnVolver" class="btn-volver" onclick="volverNegocios()">⬅️ Volver a todos los negocios</button>
+  <h3 id="tituloSeccion" style="margin:0 0 6px"></h3>
+  <p id="conteo" style="margin:0 0 10px;color:#666;font-size:13px"></p>
+  <div class="grid-prods" id="lista"></div>
+</div>
+
 <script>
-let BIN_ID="0b95ad94007b8eeba582"; let productos=[];
-async function cargar(){ try{ let r=await fetch('https://api.npoint.io/'+BIN_ID+'?t='+Date.now()); productos=await r.json(); if(!Array.isArray(productos)) productos=[]; }catch(e){ productos=[]; } mostrar(); }
-function mostrar(){
-  let q=(document.getElementById('buscar').value||'').toLowerCase();
-  let f=productos.filter(p=>(p.nombre||'').toLowerCase().includes(q));
-  // quitar duplicados por nombre
-  let v={},u=[]; f.forEach(p=>{ let k=(p.nombre||'').toLowerCase().trim(); if(!v[k]){v[k]=1;u.push(p);} }); f=u;
-  document.getElementById('conteo').innerText='Productos: '+f.length;
-  if(!f.length){ document.getElementById('lista').innerHTML='<p>No hay productos todavía.</p>'; return; }
-  document.getElementById('lista').innerHTML=f.map(p=>`<div class="card ${p.vendido?'vendido':''}">${p.foto?`<img src="${p.foto}">`:''}<b>${p.nombre}</b> ${p.vendido?'<span class="etiqueta">VENDIDO</span>':''}<br>${p.desc||''}<br><span class="precio">$${p.precio}</span><br><span style="font-size:12px;color:#666">Stock: ${p.stock||''}</span></div>`).join('');
+const BIN_ID = "0b95ad94007b8eeba582";
+let productos = [];
+let negocioActivo = null;
+
+const NEGOCIOS = [
+  { nombre: "Farmacia",        icon: "💊", color: "#e3f2fd" },
+  { nombre: "Carnicería",      icon: "🥩", color: "#ffebee" },
+  { nombre: "Ferretería",      icon: "🔧", color: "#fff3e0" },
+  { nombre: "Panadería",       icon: "🥖", color: "#fdf3e7" },
+  { nombre: "Comidas Rápidas", icon: "🍔", color: "#fffde7" },
+  { nombre: "Legumbrería",     icon: "🥦", color: "#e8f5e9" },
+  { nombre: "Tienda General",  icon: "🛒", color: "#f3e5f5" }
+];
+
+function normalizarNegocio(cat, nombreProd) {
+  let t = ((cat || "") + " " + (nombreProd || "")).toLowerCase();
+  if (t.includes("farmac") || t.includes("medic") || t.includes("acetamin") || t.includes("ibuprof") || t.includes("jarabe")) return "Farmacia";
+  if (t.includes("carn") || t.includes("pollo") || t.includes("cerdo") || t.includes("res") || t.includes("molida")) return "Carnicería";
+  if (t.includes("ferret") || t.includes("herram") || t.includes("tornill") || t.includes("cemento") || t.includes("tubo")) return "Ferretería";
+  if (t.includes("panad") || t.includes("pan ") || t.includes("buñuelo") || t.includes("pandebono") || t.includes("torta")) return "Panadería";
+  if (t.includes("comida") || t.includes("hamburg") || t.includes("perro") || t.includes("pizza") || t.includes("salchipapa")) return "Comidas Rápidas";
+  if (t.includes("legumb") || t.includes("verdura") || t.includes("fruta") || t.includes("papa") || t.includes("tomate") || t.includes("cebolla") || t.includes("plátano") || t.includes("platano")) return "Legumbrería";
+  return "Tienda General";
 }
+
+function escapeHtml(s) {
+  return String(s || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+}
+
+async function cargar() {
+  try {
+    let r = await fetch("https://api.npoint.io/" + BIN_ID + "?t=" + Date.now());
+    let data = await r.json();
+    let arr = Array.isArray(data) ? data : (data && Array.isArray(data.productos) ? data.productos : []);
+    // Quitar duplicados por nombre manteniendo el más reciente
+    let mapa = new Map();
+    arr.forEach(p => {
+      let k = (p.nombre || "").toLowerCase().trim();
+      if (k) mapa.set(k, { ...p, negocio: normalizarNegocio(p.negocio, p.nombre) });
+    });
+    productos = Array.from(mapa.values());
+  } catch (e) {
+    productos = [];
+  }
+  render();
+}
+
+function abrirNegocio(nombre) {
+  negocioActivo = nombre;
+  document.getElementById("buscar").value = "";
+  render();
+}
+
+function volverNegocios() {
+  negocioActivo = null;
+  document.getElementById("buscar").value = "";
+  render();
+}
+
+function render() {
+  let q = (document.getElementById("buscar").value || "").toLowerCase().trim();
+
+  // Si no hay negocio seleccionado y no está buscando, mostrar los negocios
+  if (!negocioActivo && !q) {
+    document.getElementById("vistaNegocios").style.display = "block";
+    document.getElementById("vistaProductos").style.display = "none";
+    document.getElementById("gridNegocios").innerHTML = NEGOCIOS.map(n => {
+      let cant = productos.filter(p => p.negocio === n.nombre && !p.vendido && Number(p.stock ?? 1) > 0).length;
+      return `<div class="neg-card" style="background:${n.color}" onclick="abrirNegocio('${n.nombre}')">
+        <span class="neg-icon">${n.icon}</span>
+        <span class="neg-title">${n.nombre}</span>
+        <span class="neg-count">${cant} disponible${cant === 1 ? "" : "s"}</span>
+      </div>`;
+    }).join("");
+    return;
+  }
+
+  document.getElementById("vistaNegocios").style.display = "none";
+  document.getElementById("vistaProductos").style.display = "block";
+
+  let filtrados = productos.filter(p => {
+    let matchNeg = negocioActivo ? p.negocio === negocioActivo : true;
+    let matchText = q ? ((p.nombre || "").toLowerCase().includes(q) || (p.desc || "").toLowerCase().includes(q)) : true;
+    return matchNeg && matchText;
+  });
+
+  document.getElementById("tituloSeccion").innerText = negocioActivo
+    ? (NEGOCIOS.find(x => x.nombre === negocioActivo)?.icon || "🏪") + " " + negocioActivo
+    : "🔍 Resultados para \"" + q + "\"";
+  document.getElementById("conteo").innerText = "Productos encontrados: " + filtrados.length;
+
+  if (!filtrados.length) {
+    document.getElementById("lista").innerHTML = "<p>No hay productos en esta sección todavía.</p>";
+    return;
+  }
+
+  document.getElementById("lista").innerHTML = filtrados.map(p => {
+    let agotado = p.vendido || Number(p.stock ?? 1) <= 0;
+    return `<div class="card ${agotado ? "vendido" : ""}">
+      <div>
+        ${p.foto ? `<img src="${p.foto}" alt="${escapeHtml(p.nombre)}">` : ""}
+        <span class="cat-tag">${escapeHtml(p.negocio)}</span><br>
+        <b>${escapeHtml(p.nombre)}</b> ${agotado ? '<span class="etiqueta">AGOTADO</span>' : ""}
+        <div style="font-size:12px;color:#666;margin-top:3px">${escapeHtml(p.desc || "")}</div>
+      </div>
+      <div>
+        <div class="precio">$${(Number(p.precio) || 0).toLocaleString("es-CO")}</div>
+        <div style="font-size:11px;color:#777">Stock: ${Number(p.stock ?? 0)}</div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
 cargar();
 </script>
 </body>
