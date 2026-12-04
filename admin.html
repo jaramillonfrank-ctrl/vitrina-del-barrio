@@ -5,53 +5,80 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ADMIN - Mi Vitrina</title>
 <style>
-body{font-family:Arial,sans-serif;background:#f0f2f5;padding:10px;margin:0}
-.card{background:white;padding:15px;border-radius:14px;margin-bottom:12px;box-shadow:0 2px 6px rgba(0,0,0,.07)}
+body{font-family:Arial,sans-serif;background:#f0f2f5;padding:10px;margin:0;color:#222}
+.card{background:white;padding:14px;border-radius:14px;margin-bottom:12px;box-shadow:0 2px 6px rgba(0,0,0,.07)}
 input,select{width:100%;padding:11px;margin:5px 0;border:1px solid #ccc;border-radius:8px;box-sizing:border-box;font-size:15px}
-button{width:100%;padding:14px;border:none;border-radius:10px;color:white;font-weight:bold;margin:6px 0;font-size:16px;cursor:pointer}
+button{width:100%;padding:13px;border:none;border-radius:10px;color:white;font-weight:bold;margin:5px 0;font-size:15px;cursor:pointer}
 .btn-green{background:#25D366}.btn-red{background:#e53935}.btn-blue{background:#007bff}.btn-dark{background:#333}.btn-orange{background:#ff9800}.btn-purple{background:#7c4dff}.btn-gray{background:#9e9e9e}
-.btn-big{padding:26px;font-size:22px;border-radius:16px}
-img{width:100%;border-radius:12px;margin-top:10px}
-#preview,#previewV{max-height:300px;object-fit:contain;background:#f8f9fa}
+.btn-big{padding:24px;font-size:21px;border-radius:16px}
+img{width:100%;border-radius:12px;margin-top:8px}
+#preview,#previewV{max-height:280px;object-fit:contain;background:#f8f9fa}
 .caja{background:#e8f5e9;border:2px solid #25D366}
-.total{font-size:32px;font-weight:bold;color:#1b5e20;text-align:center}
+.total{font-size:30px;font-weight:bold;color:#1b5e20;text-align:center}
 .venta{border-bottom:1px solid #eee;padding:8px 0;display:flex;justify-content:space-between;align-items:center}
 .dia{border:1px solid #ddd;border-radius:10px;padding:10px;margin:8px 0;background:#fafafa}
 .dia-head{display:flex;justify-content:space-between;align-items:center;cursor:pointer}
 .pantalla{display:none}.pantalla.activa{display:block}
-.badge-cat{display:inline-block;background:#e3f2fd;color:#0d47a1;padding:3px 8px;border-radius:6px;font-size:12px;font-weight:bold}
+.sw-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f0f0f0;gap:8px}
+.sw-btn{width:auto;padding:7px 12px;margin:0;font-size:12px;border-radius:8px}
+.on{background:#2e7d32;color:#fff}
+.off{background:#c62828;color:#fff}
+.prod-item{border-bottom:1px solid #eee;padding:10px 0;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.badge-cat{display:inline-block;background:#e3f2fd;color:#0d47a1;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:bold}
 </style>
 </head>
 <body>
 
+<!-- INICIO -->
 <div id="pantallaInicio" class="pantalla activa">
-  <h2 style="text-align:center">📦 MI VITRINA - ADMIN</h2>
-  <p style="text-align:center;color:#666">Mandados del barrio · Vitrina propia</p>
+  <h2 style="text-align:center;margin:6px 0">📦 MI VITRINA - ADMIN</h2>
+  <p style="text-align:center;color:#666;margin:0 0 10px;font-size:13px">Control de horario, productos y caja</p>
+
   <div class="card">
-    <button class="btn-green btn-big" onclick="irA('agregar')">➕<br>AGREGAR<br><span style="font-size:14px;font-weight:normal">Foto + Recorte + Fondo + Categoría</span></button>
-    <button class="btn-red btn-big" onclick="irA('vender')">🔴<br>VENDER<br><span style="font-size:14px;font-weight:normal">Marcar como vendido + Caja</span></button>
+    <div class="sw-row" style="border:none;padding:0">
+      <div>
+        <b>🕒 Operación general de mandados</b>
+        <div style="font-size:12px;color:#666">Si cierras aquí, no reciben pedidos</div>
+      </div>
+      <button type="button" id="btnVitrinaAbierta" class="sw-btn on" onclick="toggleVitrina()">ABIERTO</button>
+    </div>
   </div>
+
+  <div class="card">
+    <button type="button" class="btn-green btn-big" onclick="irA('agregar')">➕<br>AGREGAR<br><span style="font-size:13px;font-weight:normal">Foto + precio + guardar rápido</span></button>
+    <button type="button" class="btn-red btn-big" onclick="irA('vender')">🔴<br>VENDER<br><span style="font-size:13px;font-weight:normal">Marcar vendido + caja del día</span></button>
+  </div>
+
+  <div class="card">
+    <b>🏪 Interruptores por categoría (Abierto / Cerrado)</b>
+    <p style="font-size:12px;color:#666;margin:4px 0 8px">Cierras la categoría fuera de horario para que no pidan de ahí.</p>
+    <div id="switchesCategorias"></div>
+  </div>
+
   <div class="card">
     <p style="text-align:center;margin:5px">💰 Caja de hoy: <b id="cajaInicio" style="color:#1b5e20;font-size:20px">$0</b></p>
-    <button class="btn-purple" onclick="irA('historial')">📒 VER REGISTRO DE CADA DÍA</button>
-    <button class="btn-dark" style="padding:8px;font-size:13px" onclick="probarClave()">🔍 PROBAR SI LA CLAVE SIRVE</button>
-    <p id="testKey" style="font-size:12px;text-align:center"></p>
-    <input id="apiKey" type="password" placeholder="🔑 Pega tu clave IA aquí..." oninput="guardarKey(this.value)">
-    <p style="font-size:11px;text-align:center;color:#888">Nube: <span id="msg">Cargando...</span> - <span id="total">0</span> productos</p>
+    <button type="button" class="btn-purple" onclick="irA('historial')">📒 VER REGISTRO DE CADA DÍA</button>
+    <button type="button" class="btn-dark" style="padding:8px;font-size:13px" onclick="probarClave()">🔍 PROBAR SI LA CLAVE IA SIRVE</button>
+    <p id="testKey" style="font-size:12px;text-align:center;margin:4px 0"></p>
+    <input id="apiKey" type="password" placeholder="🔑 Clave IA (opcional para foto)" oninput="guardarKey(this.value)">
+    <p style="font-size:11px;text-align:center;color:#888;margin:6px 0 0">Nube: <span id="msg">Cargando...</span> · <span id="total">0</span> productos</p>
   </div>
 </div>
 
+<!-- AGREGAR -->
 <div id="pantallaAgregar" class="pantalla">
-  <button class="btn-gray" onclick="irA('inicio')">⬅️ VOLVER</button>
+  <button type="button" class="btn-gray" onclick="irA('inicio')">⬅️ VOLVER</button>
   <h2 style="text-align:center">➕ AGREGAR PRODUCTO</h2>
+
   <div class="card">
-    <button class="btn-blue" onclick="document.getElementById('fileInput').click()">📸 TOMAR FOTO</button>
+    <button type="button" class="btn-blue" onclick="document.getElementById('fileInput').click()">📸 TOMAR FOTO</button>
     <input type="file" id="fileInput" accept="image/*" capture="environment" style="display:none" onchange="procesarFoto(event,'agregar')">
     <img id="preview" style="display:none">
-    <p id="status" style="text-align:center;font-size:13px;color:#444">Esperando foto...</p>
+    <p id="status" style="text-align:center;font-size:13px;color:#444;margin:8px 0 0">Toma foto o escribe directo y pon el precio.</p>
   </div>
+
   <div class="card">
-    <b>Categoría de la vitrina</b>
+    <b>Categoría</b>
     <select id="categoria" onchange="reaplicarFondo()">
       <option value="Farmacia">💊 Farmacia</option>
       <option value="Carnicería">🥩 Carnicería</option>
@@ -61,61 +88,60 @@ img{width:100%;border-radius:12px;margin-top:10px}
       <option value="Legumbrería">🥦 Legumbrería</option>
       <option value="Tienda General">🛒 Tienda General</option>
     </select>
-    <b>Nombre</b><input id="nombre" placeholder="Ej: Papa Capira / Acetaminofén">
-    <b>Precio base</b><input id="precio" type="number" placeholder="15000">
-    <b>Stock</b><input id="stock" type="number" value="1">
-    <b>Descripción</b><input id="desc" placeholder="Libra / 120 mL...">
-    <button id="btnGuardar" class="btn-green" onclick="guardarNube()">💾 GUARDAR EN MI VITRINA</button>
+    <b>Nombre del producto</b><input id="nombre" placeholder="Ej: Papa Capira / Acetaminofén">
+    <b>Precio ($)</b><input id="precio" type="number" inputmode="numeric" placeholder="Ej: 3500">
+    <b>Stock inicial</b><input id="stock" type="number" inputmode="numeric" value="10">
+    <b>Detalle corto (opcional)</b><input id="desc" placeholder="Ej: Libra / Unidad / 120 mL">
+    <button type="button" id="btnGuardar" class="btn-green" onclick="guardarNube()">💾 GUARDAR PRODUCTO</button>
   </div>
+
   <div class="card">
-    <b>📋 En la nube: <span id="total2">0</span></b>
+    <b>📋 Productos (<span id="total2">0</span>) — Interruptor Encendido / Apagado</b>
     <div id="lista"></div>
-    <button class="btn-dark" onclick="cargarNube()">🔄 Recargar</button>
+    <button type="button" class="btn-dark" onclick="cargarNube()">🔄 Recargar desde nube</button>
   </div>
 </div>
 
+<!-- VENDER -->
 <div id="pantallaVender" class="pantalla">
-  <button class="btn-gray" onclick="irA('inicio')">⬅️ VOLVER</button>
+  <button type="button" class="btn-gray" onclick="irA('inicio')">⬅️ VOLVER</button>
   <h2 style="text-align:center">🔴 VENDER</h2>
   <div class="card caja">
     <h3 style="margin:0;text-align:center">💰 CAJA DE HOY - <span id="fechaHoy"></span></h3>
     <div class="total" id="totalCaja">$0</div>
     <p style="text-align:center;margin:5px">Vendidos hoy: <b id="cantVentas">0</b></p>
-    <div id="listaVentas"><p style="text-align:center;color:#777">Todavía no has vendido nada hoy, brot.</p></div>
-    <button class="btn-orange" onclick="cerrarCaja()">🧾 VER RESUMEN DE HOY</button>
+    <div id="listaVentas"><p style="text-align:center;color:#777">Todavía no has vendido nada hoy.</p></div>
+    <button type="button" class="btn-orange" onclick="cerrarCaja()">🧾 VER RESUMEN DE HOY</button>
   </div>
   <div class="card">
-    <button class="btn-blue" onclick="document.getElementById('fileInputV').click()">📸 TOMAR FOTO DEL PRODUCTO VENDIDO</button>
+    <button type="button" class="btn-blue" onclick="document.getElementById('fileInputV').click()">📸 TOMAR FOTO DEL PRODUCTO VENDIDO</button>
     <input type="file" id="fileInputV" accept="image/*" capture="environment" style="display:none" onchange="procesarFoto(event,'vender')">
     <img id="previewV" style="display:none">
-    <p id="statusV" style="text-align:center">Esperando foto...</p>
+    <p id="statusV" style="text-align:center;font-size:13px;color:#444">Esperando foto...</p>
   </div>
   <div class="card">
     <b>Producto detectado:</b>
-    <p id="detectado" style="font-size:18px;font-weight:bold;text-align:center">Ninguno todavía, brot</p>
-    <button id="btnConfirmar" class="btn-red" onclick="confirmarVendido()">✅ CONFIRMAR VENDIDO</button>
+    <p id="detectado" style="font-size:17px;font-weight:bold;text-align:center">Ninguno todavía</p>
+    <button type="button" id="btnConfirmar" class="btn-red" onclick="confirmarVendido()">✅ CONFIRMAR VENDIDO</button>
   </div>
 </div>
 
+<!-- HISTORIAL -->
 <div id="pantallaHistorial" class="pantalla">
-  <button class="btn-gray" onclick="irA('inicio')">⬅️ VOLVER</button>
+  <button type="button" class="btn-gray" onclick="irA('inicio')">⬅️ VOLVER</button>
   <h2 style="text-align:center">📒 REGISTRO DE CADA DÍA</h2>
   <div class="card">
     <p style="text-align:center">💰 Total de todos los días: <b id="totalHistorial" style="font-size:22px;color:#1b5e20">$0</b></p>
     <div id="historial"></div>
-    <button class="btn-purple" onclick="verHistorialCompleto()">📋 VER TODO EL HISTORIAL</button>
+    <button type="button" class="btn-purple" onclick="verHistorialCompleto()">📋 VER TODO EL HISTORIAL</button>
   </div>
 </div>
 
 <script>
 const BIN_ID = "0b95ad94007b8eeba582";
 const NUBE = "https://api.npoint.io/";
-let DETECTADO = null;
-let ESTADO = { productos: [], ventas: {} };
-let LISTO_NUBE = false;
-let ULTIMA_FOTO_RAW = null;
-let ULTIMO_BOX = null;
 
+const CATEGORIAS = ["Farmacia", "Carnicería", "Ferretería", "Panadería", "Comidas Rápidas", "Legumbrería", "Tienda General"];
 const FONDOS_CAT = {
   "Farmacia":        { c1: "#e3f2fd", c2: "#bbdefb", acento: "#1565c0", icon: "💊" },
   "Carnicería":      { c1: "#ffebee", c2: "#ffcdd2", acento: "#c62828", icon: "🥩" },
@@ -126,17 +152,37 @@ const FONDOS_CAT = {
   "Tienda General":  { c1: "#f3e5f5", c2: "#e1bee7", acento: "#6a1b9a", icon: "🛒" }
 };
 
+let DETECTADO = null;
+let ESTADO = {
+  vitrinaAbierta: true,
+  categoriasAbiertas: {
+    "Farmacia": true,
+    "Carnicería": true,
+    "Ferretería": true,
+    "Panadería": true,
+    "Comidas Rápidas": true,
+    "Legumbrería": true,
+    "Tienda General": true
+  },
+  productos: [],
+  ventas: {}
+};
+let ULTIMA_FOTO_RAW = null;
+let ULTIMO_BOX = null;
+
 function guardarKey(val) {
   try { localStorage.setItem("gemini_key", val); } catch (e) {}
 }
 
 function irA(p) {
-  document.querySelectorAll(".pantalla").forEach(e => e.classList.remove("activa"));
+  document.querySelectorAll(".pantalla").forEach(function(e) { e.classList.remove("activa"); });
   if (p === "inicio") document.getElementById("pantallaInicio").classList.add("activa");
   if (p === "agregar") document.getElementById("pantallaAgregar").classList.add("activa");
   if (p === "vender") document.getElementById("pantallaVender").classList.add("activa");
   if (p === "historial") document.getElementById("pantallaHistorial").classList.add("activa");
-  if (p === "inicio" || p === "vender" || p === "historial") cargarNube();
+  if (p === "inicio" || p === "vender" || p === "historial" || p === "agregar") {
+    cargarNube();
+  }
   window.scrollTo(0, 0);
 }
 
@@ -146,6 +192,7 @@ window.onload = function() {
     if (k) document.getElementById("apiKey").value = k;
   } catch (e) {}
   document.getElementById("fechaHoy").innerText = new Date().toLocaleDateString("es-CO", { day: "2-digit", month: "long" });
+  renderTodo();
   cargarNube();
 };
 
@@ -158,7 +205,9 @@ function formatearFecha(key) {
   return p[2] + "/" + p[1] + "/" + p[0];
 }
 function escapeHtml(s) {
-  return String(s || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  return String(s || "").replace(/[&<>"']/g, function(m) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m];
+  });
 }
 
 function normalizarCategoria(cat, nombreProd) {
@@ -172,11 +221,37 @@ function normalizarCategoria(cat, nombreProd) {
   return "Tienda General";
 }
 
+function estaEncendido(p) {
+  if (p.activo === false) return false;
+  if (p.vendido) return false;
+  if (p.stock !== undefined && p.stock !== null && p.stock !== "" && Number(p.stock) <= 0) return false;
+  return true;
+}
+
 function renderTodo() {
   let arr = ESTADO.productos || [];
   let h = ESTADO.ventas || {};
   let ventasHoy = h[hoyKey()] || [];
-  let totalHoy = ventasHoy.reduce((s, v) => s + (Number(v.precio) || 0), 0);
+  let totalHoy = ventasHoy.reduce(function(s, v) { return s + (Number(v.precio) || 0); }, 0);
+
+  // Interruptor general
+  let btnGen = document.getElementById("btnVitrinaAbierta");
+  let abierta = ESTADO.vitrinaAbierta !== false;
+  btnGen.innerText = abierta ? "ABIERTO" : "CERRADO";
+  btnGen.className = "sw-btn " + (abierta ? "on" : "off");
+
+  // Interruptores por categoría
+  if (!ESTADO.categoriasAbiertas || typeof ESTADO.categoriasAbiertas !== "object") {
+    ESTADO.categoriasAbiertas = {};
+  }
+  document.getElementById("switchesCategorias").innerHTML = CATEGORIAS.map(function(cat) {
+    let isOpen = ESTADO.categoriasAbiertas[cat] !== false;
+    let info = FONDOS_CAT[cat] || { icon: "🛒" };
+    return '<div class="sw-row">' +
+      '<span>' + info.icon + ' <b>' + escapeHtml(cat) + '</b></span>' +
+      '<button type="button" class="sw-btn ' + (isOpen ? "on" : "off") + '" onclick="toggleCategoria(\'' + cat + '\')">' + (isOpen ? "ABIERTO" : "CERRADO") + '</button>' +
+    '</div>';
+  }).join("");
 
   document.getElementById("total").innerText = arr.length;
   document.getElementById("total2").innerText = arr.length;
@@ -185,33 +260,43 @@ function renderTodo() {
   document.getElementById("cantVentas").innerText = ventasHoy.length;
 
   if (!ventasHoy.length) {
-    document.getElementById("listaVentas").innerHTML = '<p style="text-align:center;color:#777">Todavía no has vendido nada hoy, brot.</p>';
+    document.getElementById("listaVentas").innerHTML = '<p style="text-align:center;color:#777">Todavía no has vendido nada hoy.</p>';
   } else {
-    document.getElementById("listaVentas").innerHTML = ventasHoy.map(v =>
-      `<div class="venta"><span>🔴 ${escapeHtml(v.nombre)}<br><small>${escapeHtml(v.hora || "")}</small></span><b>$${(Number(v.precio) || 0).toLocaleString("es-CO")}</b></div>`
-    ).join("");
+    document.getElementById("listaVentas").innerHTML = ventasHoy.map(function(v) {
+      return '<div class="venta"><span>🔴 ' + escapeHtml(v.nombre) + '<br><small>' + escapeHtml(v.hora || "") + '</small></span><b>$' + (Number(v.precio) || 0).toLocaleString("es-CO") + '</b></div>';
+    }).join("");
   }
 
-  document.getElementById("lista").innerHTML = arr.map((p, i) => {
-    let st = Number(p.stock ?? 0);
-    let badge = p.vendido || st <= 0 ? "🔴 AGOTADO" : `✅ Stock: ${st}`;
+  // Lista de productos con interruptor Encendido / Apagado
+  document.getElementById("lista").innerHTML = arr.map(function(p, i) {
     let cat = normalizarCategoria(p.categoria || p.negocio, p.nombre);
-    return `<p>${badge} <span class="badge-cat">${escapeHtml(cat)}</span> <b>${escapeHtml(p.nombre)}</b> - $${(Number(p.precio) || 0).toLocaleString("es-CO")} <button style="width:auto;padding:4px 8px;background:#333;font-size:12px" onclick="quitarVendido(${i})">Reponer</button></p>`;
+    let on = estaEncendido(p);
+    return '<div class="prod-item">' +
+      '<div>' +
+        '<span class="badge-cat">' + escapeHtml(cat) + '</span> <b>' + escapeHtml(p.nombre) + '</b><br>' +
+        '<small style="color:#555">$' + (Number(p.precio) || 0).toLocaleString("es-CO") + (p.desc ? " · " + escapeHtml(p.desc) : "") + '</small>' +
+      '</div>' +
+      '<button type="button" class="sw-btn ' + (on ? "on" : "off") + '" onclick="toggleProducto(' + i + ')">' + (on ? "ENCENDIDO" : "APAGADO") + '</button>' +
+    '</div>';
   }).join("");
 
   let dias = Object.keys(h).sort().reverse();
   let totalTodo = 0;
-  dias.forEach(k => { totalTodo += (h[k] || []).reduce((s, v) => s + (Number(v.precio) || 0), 0); });
+  dias.forEach(function(k) {
+    totalTodo += (h[k] || []).reduce(function(s, v) { return s + (Number(v.precio) || 0); }, 0);
+  });
   document.getElementById("totalHistorial").innerText = "$" + totalTodo.toLocaleString("es-CO");
 
   if (!dias.length) {
-    document.getElementById("historial").innerHTML = '<p style="text-align:center;color:#777">Aún no hay ventas, brot.</p>';
+    document.getElementById("historial").innerHTML = '<p style="text-align:center;color:#777">Aún no hay ventas.</p>';
   } else {
-    document.getElementById("historial").innerHTML = dias.map(k => {
+    document.getElementById("historial").innerHTML = dias.map(function(k) {
       let ventas = h[k] || [];
-      let total = ventas.reduce((s, v) => s + (Number(v.precio) || 0), 0);
+      let total = ventas.reduce(function(s, v) { return s + (Number(v.precio) || 0); }, 0);
       let esHoy = k === hoyKey() ? " (HOY)" : "";
-      return `<div class="dia"><div class="dia-head" onclick="toggleDia('${k}')"><span>📅 <b>${formatearFecha(k)}${esHoy}</b><br><small>${ventas.length} productos</small></span><b style="color:#1b5e20">$${total.toLocaleString("es-CO")}</b><span>▼</span></div><div id="dia-${k}" style="display:none;margin-top:8px">${ventas.map(v => `<div class="venta"><span>🔴 ${escapeHtml(v.nombre)}<br><small>${escapeHtml(v.hora || "")}</small></span><b>$${(Number(v.precio) || 0).toLocaleString("es-CO")}</b></div>`).join("")}</div></div>`;
+      return '<div class="dia"><div class="dia-head" onclick="toggleDia(\'' + k + '\')"><span>📅 <b>' + formatearFecha(k) + esHoy + '</b><br><small>' + ventas.length + ' productos</small></span><b style="color:#1b5e20">$' + total.toLocaleString("es-CO") + '</b><span>▼</span></div><div id="dia-' + k + '" style="display:none;margin-top:8px">' + ventas.map(function(v) {
+        return '<div class="venta"><span>🔴 ' + escapeHtml(v.nombre) + '<br><small>' + escapeHtml(v.hora || "") + '</small></span><b>$' + (Number(v.precio) || 0).toLocaleString("es-CO") + '</b></div>';
+      }).join("") + '</div></div>';
     }).join("");
   }
 }
@@ -221,47 +306,96 @@ function toggleDia(k) {
   if (el) el.style.display = el.style.display === "none" ? "block" : "none";
 }
 
+async function toggleVitrina() {
+  ESTADO.vitrinaAbierta = !(ESTADO.vitrinaAbierta !== false);
+  renderTodo();
+  try { await subirNube(); } catch (e) { alert("No se pudo guardar interruptor: " + e.message); }
+}
+
+async function toggleCategoria(cat) {
+  if (!ESTADO.categoriasAbiertas || typeof ESTADO.categoriasAbiertas !== "object") {
+    ESTADO.categoriasAbiertas = {};
+  }
+  let actual = ESTADO.categoriasAbiertas[cat] !== false;
+  ESTADO.categoriasAbiertas[cat] = !actual;
+  renderTodo();
+  try { await subirNube(); } catch (e) { alert("No se pudo guardar interruptor: " + e.message); }
+}
+
+async function toggleProducto(i) {
+  let p = ESTADO.productos[i];
+  if (!p) return;
+  let estabaOn = estaEncendido(p);
+  if (estabaOn) {
+    p.activo = false;
+  } else {
+    p.activo = true;
+    p.vendido = false;
+    if (!p.stock || Number(p.stock) <= 0) p.stock = 1;
+  }
+  renderTodo();
+  try { await subirNube(); } catch (e) { alert("No se pudo guardar interruptor: " + e.message); }
+}
+
 function cerrarCaja() {
   let ventas = (ESTADO.ventas && ESTADO.ventas[hoyKey()]) || [];
-  if (!ventas.length) { alert("Brot, hoy no has vendido nada, brot"); return; }
-  let total = ventas.reduce((s, v) => s + (Number(v.precio) || 0), 0);
-  alert("🧾 CAJA DE HOY - " + formatearFecha(hoyKey()) + "\n\n" + ventas.map(v => "• " + v.nombre + " - $" + (Number(v.precio) || 0).toLocaleString("es-CO")).join("\n") + "\n\nTOTAL EN CAJA HOY: $" + total.toLocaleString("es-CO"));
+  if (!ventas.length) { alert("Hoy no has vendido nada todavía."); return; }
+  let total = ventas.reduce(function(s, v) { return s + (Number(v.precio) || 0); }, 0);
+  alert("🧾 CAJA DE HOY - " + formatearFecha(hoyKey()) + "\n\n" + ventas.map(function(v) {
+    return "• " + v.nombre + " - $" + (Number(v.precio) || 0).toLocaleString("es-CO");
+  }).join("\n") + "\n\nTOTAL EN CAJA HOY: $" + total.toLocaleString("es-CO"));
 }
 
 function verHistorialCompleto() {
   let h = ESTADO.ventas || {};
   let dias = Object.keys(h).sort();
-  if (!dias.length) { alert("Aún no hay ventas, brot"); return; }
+  if (!dias.length) { alert("Aún no hay ventas."); return; }
   let texto = "📒 HISTORIAL COMPLETO\n\n";
-  dias.forEach(k => {
+  dias.forEach(function(k) {
     let ventas = h[k] || [];
-    let total = ventas.reduce((s, v) => s + (Number(v.precio) || 0), 0);
-    texto += "📅 " + formatearFecha(k) + " - " + ventas.length + " productos - TOTAL: $" + total.toLocaleString("es-CO") + "\n" + ventas.map(v => "   • " + v.nombre + " - $" + (Number(v.precio) || 0).toLocaleString("es-CO") + (v.hora ? " (" + v.hora + ")" : "")).join("\n") + "\n\n";
+    let total = ventas.reduce(function(s, v) { return s + (Number(v.precio) || 0); }, 0);
+    texto += "📅 " + formatearFecha(k) + " - " + ventas.length + " productos - TOTAL: $" + total.toLocaleString("es-CO") + "\n" + ventas.map(function(v) {
+      return "   • " + v.nombre + " - $" + (Number(v.precio) || 0).toLocaleString("es-CO") + (v.hora ? " (" + v.hora + ")" : "");
+    }).join("\n") + "\n\n";
   });
-  let totalTodo = dias.reduce((s, k) => s + (h[k] || []).reduce((a, v) => a + (Number(v.precio) || 0), 0), 0);
+  let totalTodo = dias.reduce(function(s, k) {
+    return s + (h[k] || []).reduce(function(a, v) { return a + (Number(v.precio) || 0); }, 0);
+  }, 0);
   texto += "💰 TOTAL DE TODOS LOS DÍAS: $" + totalTodo.toLocaleString("es-CO");
   alert(texto);
 }
 
+// ===== NUBE =====
 async function cargarNube() {
   try {
     let r = await fetch(NUBE + BIN_ID + "?t=" + Date.now());
     let data = await r.json();
+    let catsBase = {
+      "Farmacia": true,
+      "Carnicería": true,
+      "Ferretería": true,
+      "Panadería": true,
+      "Comidas Rápidas": true,
+      "Legumbrería": true,
+      "Tienda General": true
+    };
     if (Array.isArray(data)) {
-      ESTADO = { productos: data, ventas: {} };
+      ESTADO = { vitrinaAbierta: true, categoriasAbiertas: catsBase, productos: data, ventas: {} };
     } else if (data && typeof data === "object") {
       ESTADO = {
+        vitrinaAbierta: data.vitrinaAbierta !== false,
+        categoriasAbiertas: Object.assign({}, catsBase, data.categoriasAbiertas || {}),
         productos: Array.isArray(data.productos) ? data.productos : [],
         ventas: (data.ventas && typeof data.ventas === "object") ? data.ventas : {}
       };
     } else {
-      ESTADO = { productos: [], ventas: {} };
+      ESTADO = { vitrinaAbierta: true, categoriasAbiertas: catsBase, productos: [], ventas: {} };
     }
-    LISTO_NUBE = true;
     document.getElementById("msg").innerText = "✅ Sincronizado";
     renderTodo();
   } catch (e) {
-    document.getElementById("msg").innerText = "❌ Error nube";
+    document.getElementById("msg").innerText = "⚠️ Modo local (sin conexión)";
+    renderTodo();
   }
 }
 
@@ -275,15 +409,15 @@ async function subirNube() {
 }
 
 async function guardarNube() {
-  if (!LISTO_NUBE) { alert("Espera que cargue la nube, brot"); return; }
   let n = document.getElementById("nombre").value.trim();
-  if (!n) { alert("Falta nombre"); return; }
+  if (!n) { alert("Pon el nombre del producto primero."); return; }
 
   let btn = document.getElementById("btnGuardar");
   btn.disabled = true;
   try {
+    if (!Array.isArray(ESTADO.productos)) ESTADO.productos = [];
     let precioNum = Number(document.getElementById("precio").value) || 0;
-    let stockNum = Math.max(0, Number(document.getElementById("stock").value) || 0);
+    let stockNum = Math.max(0, Number(document.getElementById("stock").value) || 1);
     let prevSrc = document.getElementById("preview").src || "";
     let fotoVal = prevSrc.startsWith("data:image") ? prevSrc : "";
     let cat = normalizarCategoria(document.getElementById("categoria").value, n);
@@ -295,42 +429,45 @@ async function guardarNube() {
       stock: stockNum,
       desc: document.getElementById("desc").value.trim(),
       foto: fotoVal,
-      vendido: stockNum <= 0
+      activo: true,
+      vendido: false
     };
 
-    let idx = ESTADO.productos.findIndex(x => (x.nombre || "").toLowerCase().trim() === n.toLowerCase().trim());
+    let idx = ESTADO.productos.findIndex(function(x) {
+      return (x.nombre || "").toLowerCase().trim() === n.toLowerCase().trim();
+    });
     if (!fotoVal && idx >= 0 && ESTADO.productos[idx].foto) p.foto = ESTADO.productos[idx].foto;
     if (idx >= 0) ESTADO.productos[idx] = p;
     else ESTADO.productos.push(p);
 
     await subirNube();
-    await cargarNube();
+    renderTodo();
     alert("✅ Guardado en " + cat + ": " + n);
 
     document.getElementById("nombre").value = "";
     document.getElementById("precio").value = "";
-    document.getElementById("stock").value = "1";
+    document.getElementById("stock").value = "10";
     document.getElementById("desc").value = "";
     document.getElementById("preview").src = "";
     document.getElementById("preview").style.display = "none";
     document.getElementById("fileInput").value = "";
-    document.getElementById("status").innerText = "Esperando foto...";
+    document.getElementById("status").innerText = "Toma foto o escribe directo y pon el precio.";
     ULTIMA_FOTO_RAW = null;
     ULTIMO_BOX = null;
     irA("inicio");
   } catch (e) {
-    alert("❌ Error al guardar: " + e.message);
+    alert("❌ No se pudo guardar en nube: " + e.message);
   } finally {
     btn.disabled = false;
   }
 }
 
 async function confirmarVendido() {
-  if (!DETECTADO) { alert("Primero toma foto, brot"); return; }
-  if (!LISTO_NUBE) { alert("Espera que cargue la nube, brot"); return; }
-
-  let idx = ESTADO.productos.findIndex(x => (x.nombre || "").toLowerCase().trim() === DETECTADO.toLowerCase().trim());
-  if (idx < 0) { alert("No lo encontré en el inventario, brot"); return; }
+  if (!DETECTADO) { alert("Primero toma foto del producto."); return; }
+  let idx = ESTADO.productos.findIndex(function(x) {
+    return (x.nombre || "").toLowerCase().trim() === DETECTADO.toLowerCase().trim();
+  });
+  if (idx < 0) { alert("No lo encontré en la lista."); return; }
 
   let btn = document.getElementById("btnConfirmar");
   btn.disabled = true;
@@ -339,7 +476,10 @@ async function confirmarVendido() {
     let stockActual = Number(prod.stock ?? 1);
     let nuevoStock = Math.max(0, stockActual - 1);
     prod.stock = nuevoStock;
-    prod.vendido = nuevoStock <= 0;
+    if (nuevoStock <= 0) {
+      prod.vendido = true;
+      prod.activo = false;
+    }
 
     let k = hoyKey();
     if (!ESTADO.ventas[k]) ESTADO.ventas[k] = [];
@@ -348,13 +488,13 @@ async function confirmarVendido() {
     ESTADO.ventas[k].push({ nombre: prod.nombre, precio: precioVenta, hora });
 
     await subirNube();
-    await cargarNube();
+    renderTodo();
 
-    let totalHoy = (ESTADO.ventas[k] || []).reduce((s, v) => s + (Number(v.precio) || 0), 0);
-    alert("🔴 VENDIDO: " + prod.nombre + "\n💰 $" + precioVenta.toLocaleString("es-CO") + "\n📦 Stock restante: " + nuevoStock + "\n\n💰 En caja HOY debes tener: $" + totalHoy.toLocaleString("es-CO"));
+    let totalHoy = (ESTADO.ventas[k] || []).reduce(function(s, v) { return s + (Number(v.precio) || 0); }, 0);
+    alert("🔴 VENDIDO: " + prod.nombre + "\n💰 $" + precioVenta.toLocaleString("es-CO") + "\n📦 Stock restante: " + nuevoStock + "\n\n💰 Caja HOY: $" + totalHoy.toLocaleString("es-CO"));
 
     DETECTADO = null;
-    document.getElementById("detectado").innerText = "Ninguno todavía, brot";
+    document.getElementById("detectado").innerText = "Ninguno todavía";
     document.getElementById("previewV").src = "";
     document.getElementById("previewV").style.display = "none";
     document.getElementById("fileInputV").value = "";
@@ -367,108 +507,26 @@ async function confirmarVendido() {
   }
 }
 
-async function quitarVendido(i) {
-  if (!ESTADO.productos[i]) return;
-  let st = Number(ESTADO.productos[i].stock ?? 0);
-  ESTADO.productos[i].stock = st <= 0 ? 1 : st;
-  ESTADO.productos[i].vendido = false;
-  await subirNube();
-  await cargarNube();
-}
-
+// ===== FOTO + RECORTE + FONDO (CON RESPALDO SIN ERRORES) =====
 function achicar(file, cb) {
   let r = new FileReader();
   r.onload = function(e) {
     let img = new Image();
     img.onload = function() {
       let c = document.createElement("canvas");
-      let max = 640, w = img.width, h = img.height;
+      let max = 600, w = img.width, h = img.height;
       if (w > max || h > max) {
         if (w > h) { h = Math.round(h * max / w); w = max; }
         else { w = Math.round(w * max / h); h = max; }
       }
       c.width = w; c.height = h;
       c.getContext("2d").drawImage(img, 0, 0, w, h);
-      cb(c.toDataURL("image/jpeg", 0.72));
+      cb(c.toDataURL("image/jpeg", 0.7));
     };
+    img.onerror = function() { cb(e.target.result); };
     img.src = e.target.result;
   };
   r.readAsDataURL(file);
-}
-
-function generarFotoConFondo(dataUrl, box, cat, cb) {
-  let img = new Image();
-  img.onload = function() {
-    const size = 480;
-    const c = document.createElement("canvas");
-    c.width = size;
-    c.height = size;
-    const ctx = c.getContext("2d");
-
-    const normCat = normalizarCategoria(cat);
-    const tema = FONDOS_CAT[normCat] || FONDOS_CAT["Tienda General"];
-    const grad = ctx.createLinearGradient(0, 0, size, size);
-    grad.addColorStop(0, tema.c1);
-    grad.addColorStop(1, tema.c2);
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, size, size);
-
-    ctx.fillStyle = "rgba(255,255,255,0.65)";
-    ctx.beginPath();
-    ctx.arc(size / 2, size / 2, size * 0.41, 0, Math.PI * 2);
-    ctx.fill();
-
-    let sx = 0, sy = 0, sw = img.width, sh = img.height;
-    if (Array.isArray(box) && box.length === 4) {
-      let [ymin, xmin, ymax, xmax] = box.map(Number);
-      if (ymax > ymin && xmax > xmin) {
-        let pad = 40;
-        ymin = Math.max(0, ymin - pad);
-        xmin = Math.max(0, xmin - pad);
-        ymax = Math.min(1000, ymax + pad);
-        xmax = Math.min(1000, xmax + pad);
-        sx = (xmin / 1000) * img.width;
-        sy = (ymin / 1000) * img.height;
-        sw = ((xmax - xmin) / 1000) * img.width;
-        sh = ((ymax - ymin) / 1000) * img.height;
-      }
-    }
-
-    const maxObj = size * 0.68;
-    const scale = Math.min(maxObj / sw, maxObj / sh);
-    const dw = Math.round(sw * scale);
-    const dh = Math.round(sh * scale);
-    const dx = Math.round((size - dw) / 2);
-    const dy = Math.round((size - dh) / 2);
-
-    ctx.save();
-    ctx.shadowColor = "rgba(0,0,0,0.18)";
-    ctx.shadowBlur = 18;
-    ctx.shadowOffsetY = 8;
-    roundRect(ctx, dx - 8, dy - 8, dw + 16, dh + 16, 22);
-    ctx.fillStyle = "#ffffff";
-    ctx.fill();
-    ctx.restore();
-
-    ctx.save();
-    roundRect(ctx, dx, dy, dw, dh, 16);
-    ctx.clip();
-    ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
-    ctx.restore();
-
-    const label = tema.icon + " " + normCat.toUpperCase();
-    ctx.font = "bold 16px Arial";
-    const tw = ctx.measureText(label).width + 24;
-    ctx.fillStyle = tema.acento;
-    roundRect(ctx, (size - tw) / 2, 16, tw, 30, 15);
-    ctx.fill();
-    ctx.fillStyle = "#ffffff";
-    ctx.textAlign = "center";
-    ctx.fillText(label, size / 2, 36);
-
-    cb(c.toDataURL("image/jpeg", 0.72));
-  };
-  img.src = dataUrl;
 }
 
 function roundRect(ctx, x, y, w, h, r) {
@@ -479,6 +537,83 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.arcTo(x, y + h, x, y, r);
   ctx.arcTo(x, y, x + w, y, r);
   ctx.closePath();
+}
+
+function generarFotoConFondo(dataUrl, box, cat, cb) {
+  let img = new Image();
+  img.onload = function() {
+    try {
+      const size = 460;
+      const c = document.createElement("canvas");
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext("2d");
+
+      const normCat = normalizarCategoria(cat);
+      const tema = FONDOS_CAT[normCat] || FONDOS_CAT["Tienda General"];
+      const grad = ctx.createLinearGradient(0, 0, size, size);
+      grad.addColorStop(0, tema.c1);
+      grad.addColorStop(1, tema.c2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+
+      ctx.fillStyle = "rgba(255,255,255,0.65)";
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size * 0.41, 0, Math.PI * 2);
+      ctx.fill();
+
+      let sx = 0, sy = 0, sw = img.width, sh = img.height;
+      if (Array.isArray(box) && box.length === 4) {
+        let [ymin, xmin, ymax, xmax] = box.map(Number);
+        if (!isNaN(ymin) && !isNaN(xmin) && !isNaN(ymax) && !isNaN(xmax) && ymax > ymin && xmax > xmin) {
+          let pad = 35;
+          ymin = Math.max(0, ymin - pad);
+          xmin = Math.max(0, xmin - pad);
+          ymax = Math.min(1000, ymax + pad);
+          xmax = Math.min(1000, xmax + pad);
+          sx = (xmin / 1000) * img.width;
+          sy = (ymin / 1000) * img.height;
+          sw = Math.max(20, ((xmax - xmin) / 1000) * img.width);
+          sh = Math.max(20, ((ymax - ymin) / 1000) * img.height);
+        }
+      }
+
+      const maxObj = size * 0.68;
+      const scale = Math.min(maxObj / sw, maxObj / sh);
+      const dw = Math.max(40, Math.round(sw * scale));
+      const dh = Math.max(40, Math.round(sh * scale));
+      const dx = Math.round((size - dw) / 2);
+      const dy = Math.round((size - dh) / 2);
+
+      ctx.save();
+      roundRect(ctx, dx - 6, dy - 6, dw + 12, dh + 12, 18);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      roundRect(ctx, dx, dy, dw, dh, 14);
+      ctx.clip();
+      ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+      ctx.restore();
+
+      const label = tema.icon + " " + normCat.toUpperCase();
+      ctx.font = "bold 15px Arial";
+      const tw = ctx.measureText(label).width + 22;
+      ctx.fillStyle = tema.acento;
+      roundRect(ctx, (size - tw) / 2, 14, tw, 28, 14);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "center";
+      ctx.fillText(label, size / 2, 33);
+
+      cb(c.toDataURL("image/jpeg", 0.7));
+    } catch (e) {
+      cb(dataUrl);
+    }
+  };
+  img.onerror = function() { cb(dataUrl); };
+  img.src = dataUrl;
 }
 
 function reaplicarFondo() {
@@ -493,11 +628,11 @@ function buscarParecido(nombreIA) {
   let arr = ESTADO.productos || [];
   let n = (nombreIA || "").toLowerCase();
   let mejor = null, mp = 0;
-  arr.forEach(p => {
+  arr.forEach(function(p) {
     let pn = (p.nombre || "").toLowerCase();
-    let pal = n.split(/\s+/).filter(w => w.length > 3);
+    let pal = n.split(/\s+/).filter(function(w) { return w.length > 3; });
     let pts = 0;
-    pal.forEach(w => { if (pn.includes(w)) pts++; });
+    pal.forEach(function(w) { if (pn.includes(w)) pts++; });
     if (pts > mp) { mp = pts; mejor = p; }
   });
   return mejor;
@@ -505,15 +640,15 @@ function buscarParecido(nombreIA) {
 
 async function probarClave() {
   let key = document.getElementById("apiKey").value.trim();
-  if (!key) { document.getElementById("testKey").innerText = "Brot, pega la clave primero"; return; }
+  if (!key) { document.getElementById("testKey").innerText = "Pega la clave primero."; return; }
   document.getElementById("testKey").innerText = "Probando...";
   try {
     let r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(key));
     let d = await r.json();
     if (d.error) document.getElementById("testKey").innerText = "❌ Clave mala: " + d.error.message;
-    else document.getElementById("testKey").innerText = "✅ Clave SÍ sirve, brot. Modelos: " + d.models.length;
+    else document.getElementById("testKey").innerText = "✅ Clave lista. Modelos: " + (d.models ? d.models.length : 0);
   } catch (e) {
-    document.getElementById("testKey").innerText = "❌ No conecta: " + e.message;
+    document.getElementById("testKey").innerText = "❌ Sin conexión: " + e.message;
   }
 }
 
@@ -530,11 +665,11 @@ async function conseguirModelosVision(key) {
   let d = await r.json();
   if (d.error) throw new Error(d.error.message);
   let lista = (d.models || []).filter(esModeloVision);
-  lista.sort((a, b) => {
+  lista.sort(function(a, b) {
     let an = a.name, bn = b.name;
     let aPrev = an.includes("preview") ? 1 : 0, bPrev = bn.includes("preview") ? 1 : 0;
     if (aPrev !== bPrev) return aPrev - bPrev;
-    let orden = x => {
+    let orden = function(x) {
       if (x.includes("2.5-flash") && !x.includes("lite")) return 0;
       if (x.includes("2.0-flash") && !x.includes("lite")) return 1;
       if (x.includes("flash-lite")) return 2;
@@ -542,18 +677,18 @@ async function conseguirModelosVision(key) {
     };
     return orden(an) - orden(bn);
   });
-  return lista.map(m => m.name.replace("models/", ""));
+  return lista.map(function(m) { return m.name.replace("models/", ""); });
 }
 
 async function llamarIA(key, b64, modo) {
   let modelos = await conseguirModelosVision(key);
-  if (!modelos.length) return { ok: false, error: "No tienes modelo de visión, brot" };
+  if (!modelos.length) return { ok: false, error: "Sin modelo de visión" };
   let ultimoError = "";
-  const prompt = 'Analiza el producto principal de la foto. Devuelve SOLO un JSON válido sin markdown con esta estructura exacta: {"nombre":"nombre del producto","precio":0,"desc":"presentacion o peso corto","categoria":"Farmacia | Carnicería | Ferretería | Panadería | Comidas Rápidas | Legumbrería | Tienda General","box":[ymin,xmin,ymax,xmax]} donde box son coordenadas 0 a 1000 del producto principal.';
-  for (let modelo of modelos.slice(0, 5)) {
+  const prompt = 'Identifica el producto principal. Devuelve SOLO JSON válido sin markdown: {"nombre":"nombre corto","precio":0,"desc":"presentacion o peso","categoria":"Farmacia | Carnicería | Ferretería | Panadería | Comidas Rápidas | Legumbrería | Tienda General","box":[ymin,xmin,ymax,xmax]}';
+  for (let modelo of modelos.slice(0, 4)) {
     try {
       let statusEl = modo === "agregar" ? document.getElementById("status") : document.getElementById("statusV");
-      statusEl.innerText = "🤖 Analizando y recortando con " + modelo + "...";
+      statusEl.innerText = "🤖 Leyendo foto con " + modelo + "...";
       let res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + modelo + ":generateContent?key=" + encodeURIComponent(key), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -571,65 +706,77 @@ async function llamarIA(key, b64, modo) {
         let raw = d.candidates[0].content.parts[0].text.replace(/```json|```/gi, "").trim();
         let match = raw.match(/\{[\s\S]*\}/);
         let jsonStr = match ? match[0] : raw;
-        return { ok: true, data: JSON.parse(jsonStr), modelo };
+        return { ok: true, data: JSON.parse(jsonStr), modelo: modelo };
       }
       if (d.error) ultimoError = d.error.message;
     } catch (e) {
       ultimoError = e.message;
     }
   }
-  return { ok: false, error: ultimoError || "Falló la lectura de la foto" };
+  return { ok: false, error: ultimoError || "No se pudo leer con IA" };
 }
 
 async function procesarFoto(ev, modo) {
   let file = ev.target.files[0];
   if (!file) return;
   let key = document.getElementById("apiKey").value.trim();
+
   achicar(file, async function(chico) {
     let prevEl = modo === "agregar" ? document.getElementById("preview") : document.getElementById("previewV");
     let statusEl = modo === "agregar" ? document.getElementById("status") : document.getElementById("statusV");
     prevEl.src = chico;
     prevEl.style.display = "block";
+
     if (modo === "agregar") {
       ULTIMA_FOTO_RAW = chico;
       ULTIMO_BOX = null;
+      reaplicarFondo();
     }
-    statusEl.innerText = "🤖 Buscando modelo...";
+
     if (!key) {
-      statusEl.innerText = "⚠️ Sin clave IA: aplicando fondo estándar.";
-      if (modo === "agregar") reaplicarFondo();
+      statusEl.innerText = "✅ Foto lista. Pon el nombre y precio y dale GUARDAR.";
       return;
     }
-    let b64 = chico.split(",")[1];
-    let r = await llamarIA(key, b64, modo);
-    if (!r.ok) {
-      statusEl.innerText = "⚠️ Error IA: " + r.error;
-      if (modo === "agregar") reaplicarFondo();
-      return;
-    }
-    let j = r.data;
-    if (modo === "agregar") {
-      let cat = normalizarCategoria(j.categoria, j.nombre);
-      document.getElementById("categoria").value = cat;
-      document.getElementById("nombre").value = j.nombre || "";
-      if (j.precio) document.getElementById("precio").value = j.precio;
-      document.getElementById("desc").value = j.desc || "";
-      ULTIMO_BOX = Array.isArray(j.box) ? j.box : null;
-      generarFotoConFondo(chico, ULTIMO_BOX, cat, function(finalImg) {
-        prevEl.src = finalImg;
-        statusEl.innerText = "✅ Recortado con fondo de " + cat + ". Revisa precio y dale GUARDAR.";
-      });
-    } else {
-      let enc = buscarParecido(j.nombre);
-      if (enc) {
-        DETECTADO = enc.nombre;
-        document.getElementById("detectado").innerText = "🔴 " + enc.nombre + " - $" + (Number(enc.precio) || 0).toLocaleString("es-CO");
-        statusEl.innerText = "✅ Lo encontré, brot. Dale CONFIRMAR.";
-      } else {
-        DETECTADO = j.nombre;
-        document.getElementById("detectado").innerText = "❓ " + j.nombre + " (no está en lista)";
-        statusEl.innerText = "No lo encontré en inventario, brot.";
+
+    try {
+      let b64 = chico.split(",")[1];
+      let r = await llamarIA(key, b64, modo);
+      if (!r.ok) {
+        statusEl.innerText = "⚠️ IA no respondió (" + r.error + "). Pon nombre y precio y dale GUARDAR.";
+        return;
       }
+      let j = r.data || {};
+      if (modo === "agregar") {
+        let cat = normalizarCategoria(j.categoria, j.nombre);
+        document.getElementById("categoria").value = cat;
+        if (j.nombre && !document.getElementById("nombre").value.trim()) {
+          document.getElementById("nombre").value = j.nombre;
+        }
+        if (j.precio && Number(j.precio) > 0 && !document.getElementById("precio").value.trim()) {
+          document.getElementById("precio").value = j.precio;
+        }
+        if (j.desc && !document.getElementById("desc").value.trim()) {
+          document.getElementById("desc").value = j.desc;
+        }
+        ULTIMO_BOX = Array.isArray(j.box) ? j.box : null;
+        generarFotoConFondo(chico, ULTIMO_BOX, cat, function(finalImg) {
+          prevEl.src = finalImg;
+          statusEl.innerText = "✅ Listo en " + cat + ". Verifica el precio y dale GUARDAR.";
+        });
+      } else {
+        let enc = buscarParecido(j.nombre);
+        if (enc) {
+          DETECTADO = enc.nombre;
+          document.getElementById("detectado").innerText = "🔴 " + enc.nombre + " - $" + (Number(enc.precio) || 0).toLocaleString("es-CO");
+          statusEl.innerText = "✅ Encontrado. Dale CONFIRMAR VENDIDO.";
+        } else {
+          DETECTADO = j.nombre || "Producto";
+          document.getElementById("detectado").innerText = "❓ " + DETECTADO + " (no está en lista)";
+          statusEl.innerText = "No aparece en tu lista.";
+        }
+      }
+    } catch (e) {
+      statusEl.innerText = "✅ Foto lista. Escribe nombre y precio y dale GUARDAR.";
     }
   });
 }
