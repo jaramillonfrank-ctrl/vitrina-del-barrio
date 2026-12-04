@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ADMIN - Vitrina del Barrio</title>
+<title>ADMIN - Mi Vitrina</title>
 <style>
 body{font-family:Arial,sans-serif;background:#f0f2f5;padding:10px;margin:0}
 .card{background:white;padding:15px;border-radius:14px;margin-bottom:12px;box-shadow:0 2px 6px rgba(0,0,0,.07)}
@@ -24,12 +24,11 @@ img{width:100%;border-radius:12px;margin-top:10px}
 </head>
 <body>
 
-<!-- ============ PANTALLA 1: INICIO ============ -->
 <div id="pantallaInicio" class="pantalla activa">
-  <h2 style="text-align:center">📦 MI TIENDA</h2>
-  <p style="text-align:center;color:#666">¿Qué quieres hacer, brot?</p>
+  <h2 style="text-align:center">📦 MI VITRINA - ADMIN</h2>
+  <p style="text-align:center;color:#666">Mandados del barrio · Vitrina propia</p>
   <div class="card">
-    <button class="btn-green btn-big" onclick="irA('agregar')">➕<br>AGREGAR<br><span style="font-size:14px;font-weight:normal">Foto IA + Recorte + Fondo + Categoría</span></button>
+    <button class="btn-green btn-big" onclick="irA('agregar')">➕<br>AGREGAR<br><span style="font-size:14px;font-weight:normal">Foto + Recorte + Fondo + Categoría</span></button>
     <button class="btn-red btn-big" onclick="irA('vender')">🔴<br>VENDER<br><span style="font-size:14px;font-weight:normal">Marcar como vendido + Caja</span></button>
   </div>
   <div class="card">
@@ -42,19 +41,18 @@ img{width:100%;border-radius:12px;margin-top:10px}
   </div>
 </div>
 
-<!-- ============ PANTALLA 2: AGREGAR ============ -->
 <div id="pantallaAgregar" class="pantalla">
   <button class="btn-gray" onclick="irA('inicio')">⬅️ VOLVER</button>
   <h2 style="text-align:center">➕ AGREGAR PRODUCTO</h2>
   <div class="card">
-    <button class="btn-blue" onclick="document.getElementById('fileInput').click()">📸 TOMAR FOTO (IA RECORTA Y ORDENA)</button>
+    <button class="btn-blue" onclick="document.getElementById('fileInput').click()">📸 TOMAR FOTO</button>
     <input type="file" id="fileInput" accept="image/*" capture="environment" style="display:none" onchange="procesarFoto(event,'agregar')">
     <img id="preview" style="display:none">
     <p id="status" style="text-align:center;font-size:13px;color:#444">Esperando foto...</p>
   </div>
   <div class="card">
-    <b>Negocio donde se guarda (automático por IA)</b>
-    <select id="negocio" onchange="reaplicarFondo()">
+    <b>Categoría de la vitrina</b>
+    <select id="categoria" onchange="reaplicarFondo()">
       <option value="Farmacia">💊 Farmacia</option>
       <option value="Carnicería">🥩 Carnicería</option>
       <option value="Ferretería">🔧 Ferretería</option>
@@ -64,10 +62,10 @@ img{width:100%;border-radius:12px;margin-top:10px}
       <option value="Tienda General">🛒 Tienda General</option>
     </select>
     <b>Nombre</b><input id="nombre" placeholder="Ej: Papa Capira / Acetaminofén">
-    <b>Precio</b><input id="precio" type="number" placeholder="15000">
+    <b>Precio base</b><input id="precio" type="number" placeholder="15000">
     <b>Stock</b><input id="stock" type="number" value="1">
     <b>Descripción</b><input id="desc" placeholder="Libra / 120 mL...">
-    <button id="btnGuardar" class="btn-green" onclick="guardarNube()">💾 GUARDAR PRODUCTO EN SU NEGOCIO</button>
+    <button id="btnGuardar" class="btn-green" onclick="guardarNube()">💾 GUARDAR EN MI VITRINA</button>
   </div>
   <div class="card">
     <b>📋 En la nube: <span id="total2">0</span></b>
@@ -76,7 +74,6 @@ img{width:100%;border-radius:12px;margin-top:10px}
   </div>
 </div>
 
-<!-- ============ PANTALLA 3: VENDER ============ -->
 <div id="pantallaVender" class="pantalla">
   <button class="btn-gray" onclick="irA('inicio')">⬅️ VOLVER</button>
   <h2 style="text-align:center">🔴 VENDER</h2>
@@ -100,7 +97,6 @@ img{width:100%;border-radius:12px;margin-top:10px}
   </div>
 </div>
 
-<!-- ============ PANTALLA 4: HISTORIAL ============ -->
 <div id="pantallaHistorial" class="pantalla">
   <button class="btn-gray" onclick="irA('inicio')">⬅️ VOLVER</button>
   <h2 style="text-align:center">📒 REGISTRO DE CADA DÍA</h2>
@@ -120,7 +116,7 @@ let LISTO_NUBE = false;
 let ULTIMA_FOTO_RAW = null;
 let ULTIMO_BOX = null;
 
-const FONDOS_NEGOCIO = {
+const FONDOS_CAT = {
   "Farmacia":        { c1: "#e3f2fd", c2: "#bbdefb", acento: "#1565c0", icon: "💊" },
   "Carnicería":      { c1: "#ffebee", c2: "#ffcdd2", acento: "#c62828", icon: "🥩" },
   "Ferretería":      { c1: "#fff3e0", c2: "#ffe0b2", acento: "#ef6c00", icon: "🔧" },
@@ -165,14 +161,14 @@ function escapeHtml(s) {
   return String(s || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
 }
 
-function normalizarNegocio(cat) {
-  let t = (cat || "").toLowerCase();
-  if (t.includes("farmac") || t.includes("medic") || t.includes("drogu")) return "Farmacia";
-  if (t.includes("carn") || t.includes("pollo") || t.includes("cerdo") || t.includes("res")) return "Carnicería";
-  if (t.includes("ferret") || t.includes("herram") || t.includes("tornill")) return "Ferretería";
-  if (t.includes("panad") || t.includes("pan") || t.includes("pastel") || t.includes("repost")) return "Panadería";
+function normalizarCategoria(cat, nombreProd) {
+  let t = ((cat || "") + " " + (nombreProd || "")).toLowerCase();
+  if (t.includes("farmac") || t.includes("medic") || t.includes("acetamin") || t.includes("ibuprof") || t.includes("jarabe")) return "Farmacia";
+  if (t.includes("carn") || t.includes("pollo") || t.includes("cerdo") || t.includes("res") || t.includes("molida")) return "Carnicería";
+  if (t.includes("ferret") || t.includes("herram") || t.includes("tornill") || t.includes("cemento") || t.includes("tubo")) return "Ferretería";
+  if (t.includes("panad") || t.includes("pan ") || t.includes("buñuelo") || t.includes("pandebono") || t.includes("torta")) return "Panadería";
   if (t.includes("comida") || t.includes("hamburg") || t.includes("perro") || t.includes("pizza") || t.includes("salchipapa")) return "Comidas Rápidas";
-  if (t.includes("legumb") || t.includes("verdura") || t.includes("fruta") || t.includes("papa") || t.includes("fruver")) return "Legumbrería";
+  if (t.includes("legumb") || t.includes("verdura") || t.includes("fruta") || t.includes("papa") || t.includes("tomate") || t.includes("cebolla") || t.includes("platano") || t.includes("plátano")) return "Legumbrería";
   return "Tienda General";
 }
 
@@ -199,8 +195,8 @@ function renderTodo() {
   document.getElementById("lista").innerHTML = arr.map((p, i) => {
     let st = Number(p.stock ?? 0);
     let badge = p.vendido || st <= 0 ? "🔴 AGOTADO" : `✅ Stock: ${st}`;
-    let neg = normalizarNegocio(p.negocio);
-    return `<p>${badge} <span class="badge-cat">${escapeHtml(neg)}</span> <b>${escapeHtml(p.nombre)}</b> - $${(Number(p.precio) || 0).toLocaleString("es-CO")} <button style="width:auto;padding:4px 8px;background:#333;font-size:12px" onclick="quitarVendido(${i})">Reponer</button></p>`;
+    let cat = normalizarCategoria(p.categoria || p.negocio, p.nombre);
+    return `<p>${badge} <span class="badge-cat">${escapeHtml(cat)}</span> <b>${escapeHtml(p.nombre)}</b> - $${(Number(p.precio) || 0).toLocaleString("es-CO")} <button style="width:auto;padding:4px 8px;background:#333;font-size:12px" onclick="quitarVendido(${i})">Reponer</button></p>`;
   }).join("");
 
   let dias = Object.keys(h).sort().reverse();
@@ -247,7 +243,6 @@ function verHistorialCompleto() {
   alert(texto);
 }
 
-// ===== NUBE =====
 async function cargarNube() {
   try {
     let r = await fetch(NUBE + BIN_ID + "?t=" + Date.now());
@@ -291,10 +286,10 @@ async function guardarNube() {
     let stockNum = Math.max(0, Number(document.getElementById("stock").value) || 0);
     let prevSrc = document.getElementById("preview").src || "";
     let fotoVal = prevSrc.startsWith("data:image") ? prevSrc : "";
-    let neg = normalizarNegocio(document.getElementById("negocio").value);
+    let cat = normalizarCategoria(document.getElementById("categoria").value, n);
 
     let p = {
-      negocio: neg,
+      categoria: cat,
       nombre: n,
       precio: precioNum,
       stock: stockNum,
@@ -310,7 +305,7 @@ async function guardarNube() {
 
     await subirNube();
     await cargarNube();
-    alert("✅ Guardado en " + neg + ": " + n);
+    alert("✅ Guardado en " + cat + ": " + n);
 
     document.getElementById("nombre").value = "";
     document.getElementById("precio").value = "";
@@ -381,7 +376,6 @@ async function quitarVendido(i) {
   await cargarNube();
 }
 
-// ===== RECORTE + FONDO DE ESTUDIO =====
 function achicar(file, cb) {
   let r = new FileReader();
   r.onload = function(e) {
@@ -402,7 +396,7 @@ function achicar(file, cb) {
   r.readAsDataURL(file);
 }
 
-function generarFotoConFondo(dataUrl, box, negocio, cb) {
+function generarFotoConFondo(dataUrl, box, cat, cb) {
   let img = new Image();
   img.onload = function() {
     const size = 480;
@@ -411,20 +405,19 @@ function generarFotoConFondo(dataUrl, box, negocio, cb) {
     c.height = size;
     const ctx = c.getContext("2d");
 
-    const tema = FONDOS_NEGOCIO[normalizarNegocio(negocio)] || FONDOS_NEGOCIO["Tienda General"];
+    const normCat = normalizarCategoria(cat);
+    const tema = FONDOS_CAT[normCat] || FONDOS_CAT["Tienda General"];
     const grad = ctx.createLinearGradient(0, 0, size, size);
     grad.addColorStop(0, tema.c1);
     grad.addColorStop(1, tema.c2);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
 
-    // Círculo suave decorativo de fondo
     ctx.fillStyle = "rgba(255,255,255,0.65)";
     ctx.beginPath();
     ctx.arc(size / 2, size / 2, size * 0.41, 0, Math.PI * 2);
     ctx.fill();
 
-    // Calcular recorte usando box [ymin, xmin, ymax, xmax] en escala 0..1000
     let sx = 0, sy = 0, sw = img.width, sh = img.height;
     if (Array.isArray(box) && box.length === 4) {
       let [ymin, xmin, ymax, xmax] = box.map(Number);
@@ -441,7 +434,6 @@ function generarFotoConFondo(dataUrl, box, negocio, cb) {
       }
     }
 
-    // Encajar el recorte centrado dentro de una tarjeta blanca limpia
     const maxObj = size * 0.68;
     const scale = Math.min(maxObj / sw, maxObj / sh);
     const dw = Math.round(sw * scale);
@@ -464,8 +456,7 @@ function generarFotoConFondo(dataUrl, box, negocio, cb) {
     ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
     ctx.restore();
 
-    // Etiqueta superior con el negocio
-    const label = tema.icon + " " + normalizarNegocio(negocio).toUpperCase();
+    const label = tema.icon + " " + normCat.toUpperCase();
     ctx.font = "bold 16px Arial";
     const tw = ctx.measureText(label).width + 24;
     ctx.fillStyle = tema.acento;
@@ -492,13 +483,12 @@ function roundRect(ctx, x, y, w, h, r) {
 
 function reaplicarFondo() {
   if (!ULTIMA_FOTO_RAW) return;
-  let neg = document.getElementById("negocio").value;
-  generarFotoConFondo(ULTIMA_FOTO_RAW, ULTIMO_BOX, neg, function(finalImg) {
+  let cat = document.getElementById("categoria").value;
+  generarFotoConFondo(ULTIMA_FOTO_RAW, ULTIMO_BOX, cat, function(finalImg) {
     document.getElementById("preview").src = finalImg;
   });
 }
 
-// ===== IA =====
 function buscarParecido(nombreIA) {
   let arr = ESTADO.productos || [];
   let n = (nombreIA || "").toLowerCase();
@@ -559,7 +549,7 @@ async function llamarIA(key, b64, modo) {
   let modelos = await conseguirModelosVision(key);
   if (!modelos.length) return { ok: false, error: "No tienes modelo de visión, brot" };
   let ultimoError = "";
-  const prompt = 'Analiza el producto principal de la foto. Devuelve SOLO un JSON válido sin markdown con esta estructura exacta: {"nombre":"nombre del producto","precio":0,"desc":"presentacion o peso corto","negocio":"Farmacia | Carnicería | Ferretería | Panadería | Comidas Rápidas | Legumbrería | Tienda General","box":[ymin,xmin,ymax,xmax]} donde box son coordenadas 0 a 1000 del producto principal.';
+  const prompt = 'Analiza el producto principal de la foto. Devuelve SOLO un JSON válido sin markdown con esta estructura exacta: {"nombre":"nombre del producto","precio":0,"desc":"presentacion o peso corto","categoria":"Farmacia | Carnicería | Ferretería | Panadería | Comidas Rápidas | Legumbrería | Tienda General","box":[ymin,xmin,ymax,xmax]} donde box son coordenadas 0 a 1000 del producto principal.';
   for (let modelo of modelos.slice(0, 5)) {
     try {
       let statusEl = modo === "agregar" ? document.getElementById("status") : document.getElementById("statusV");
@@ -619,15 +609,15 @@ async function procesarFoto(ev, modo) {
     }
     let j = r.data;
     if (modo === "agregar") {
-      let neg = normalizarNegocio(j.negocio || j.nombre);
-      document.getElementById("negocio").value = neg;
+      let cat = normalizarCategoria(j.categoria, j.nombre);
+      document.getElementById("categoria").value = cat;
       document.getElementById("nombre").value = j.nombre || "";
       if (j.precio) document.getElementById("precio").value = j.precio;
       document.getElementById("desc").value = j.desc || "";
       ULTIMO_BOX = Array.isArray(j.box) ? j.box : null;
-      generarFotoConFondo(chico, ULTIMO_BOX, neg, function(finalImg) {
+      generarFotoConFondo(chico, ULTIMO_BOX, cat, function(finalImg) {
         prevEl.src = finalImg;
-        statusEl.innerText = "✅ Recortado con fondo de " + neg + ". Revisa precio y dale GUARDAR.";
+        statusEl.innerText = "✅ Recortado con fondo de " + cat + ". Revisa precio y dale GUARDAR.";
       });
     } else {
       let enc = buscarParecido(j.nombre);
