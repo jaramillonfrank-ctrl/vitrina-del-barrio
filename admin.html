@@ -3,22 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ADMIN - Tienda</title>
+<title>ADMIN - Vitrina del Barrio</title>
 <style>
-body{font-family:Arial;background:#f0f0f0;padding:10px;margin:0}
-.card{background:white;padding:15px;border-radius:12px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+body{font-family:Arial,sans-serif;background:#f0f2f5;padding:10px;margin:0}
+.card{background:white;padding:15px;border-radius:14px;margin-bottom:12px;box-shadow:0 2px 6px rgba(0,0,0,.07)}
 input,select{width:100%;padding:11px;margin:5px 0;border:1px solid #ccc;border-radius:8px;box-sizing:border-box;font-size:15px}
 button{width:100%;padding:14px;border:none;border-radius:10px;color:white;font-weight:bold;margin:6px 0;font-size:16px;cursor:pointer}
 .btn-green{background:#25D366}.btn-red{background:#e53935}.btn-blue{background:#007bff}.btn-dark{background:#333}.btn-orange{background:#ff9800}.btn-purple{background:#7c4dff}.btn-gray{background:#9e9e9e}
 .btn-big{padding:26px;font-size:22px;border-radius:16px}
-img{width:100%;border-radius:10px;margin-top:10px}
-#preview,#previewV{max-height:280px;object-fit:cover}
+img{width:100%;border-radius:12px;margin-top:10px}
+#preview,#previewV{max-height:300px;object-fit:contain;background:#f8f9fa}
 .caja{background:#e8f5e9;border:2px solid #25D366}
 .total{font-size:32px;font-weight:bold;color:#1b5e20;text-align:center}
 .venta{border-bottom:1px solid #eee;padding:8px 0;display:flex;justify-content:space-between;align-items:center}
 .dia{border:1px solid #ddd;border-radius:10px;padding:10px;margin:8px 0;background:#fafafa}
 .dia-head{display:flex;justify-content:space-between;align-items:center;cursor:pointer}
 .pantalla{display:none}.pantalla.activa{display:block}
+.badge-cat{display:inline-block;background:#e3f2fd;color:#0d47a1;padding:3px 8px;border-radius:6px;font-size:12px;font-weight:bold}
 </style>
 </head>
 <body>
@@ -28,7 +29,7 @@ img{width:100%;border-radius:10px;margin-top:10px}
   <h2 style="text-align:center">📦 MI TIENDA</h2>
   <p style="text-align:center;color:#666">¿Qué quieres hacer, brot?</p>
   <div class="card">
-    <button class="btn-green btn-big" onclick="irA('agregar')">➕<br>AGREGAR<br><span style="font-size:14px;font-weight:normal">Agregar producto nuevo</span></button>
+    <button class="btn-green btn-big" onclick="irA('agregar')">➕<br>AGREGAR<br><span style="font-size:14px;font-weight:normal">Foto IA + Recorte + Fondo + Categoría</span></button>
     <button class="btn-red btn-big" onclick="irA('vender')">🔴<br>VENDER<br><span style="font-size:14px;font-weight:normal">Marcar como vendido + Caja</span></button>
   </div>
   <div class="card">
@@ -46,14 +47,14 @@ img{width:100%;border-radius:10px;margin-top:10px}
   <button class="btn-gray" onclick="irA('inicio')">⬅️ VOLVER</button>
   <h2 style="text-align:center">➕ AGREGAR PRODUCTO</h2>
   <div class="card">
-    <button class="btn-blue" onclick="document.getElementById('fileInput').click()">📸 TOMAR FOTO</button>
+    <button class="btn-blue" onclick="document.getElementById('fileInput').click()">📸 TOMAR FOTO (IA RECORTA Y ORDENA)</button>
     <input type="file" id="fileInput" accept="image/*" capture="environment" style="display:none" onchange="procesarFoto(event,'agregar')">
     <img id="preview" style="display:none">
-    <p id="status" style="text-align:center">Esperando foto...</p>
+    <p id="status" style="text-align:center;font-size:13px;color:#444">Esperando foto...</p>
   </div>
   <div class="card">
-    <b>Negocio / Categoría</b>
-    <select id="negocio">
+    <b>Negocio donde se guarda (automático por IA)</b>
+    <select id="negocio" onchange="reaplicarFondo()">
       <option value="Farmacia">💊 Farmacia</option>
       <option value="Carnicería">🥩 Carnicería</option>
       <option value="Ferretería">🔧 Ferretería</option>
@@ -62,11 +63,11 @@ img{width:100%;border-radius:10px;margin-top:10px}
       <option value="Legumbrería">🥦 Legumbrería</option>
       <option value="Tienda General">🛒 Tienda General</option>
     </select>
-    <b>Nombre</b><input id="nombre" placeholder="Ej: Acetato de Aluminio">
+    <b>Nombre</b><input id="nombre" placeholder="Ej: Papa Capira / Acetaminofén">
     <b>Precio</b><input id="precio" type="number" placeholder="15000">
     <b>Stock</b><input id="stock" type="number" value="1">
-    <b>Desc</b><input id="desc" placeholder="120 mL...">
-    <button id="btnGuardar" class="btn-green" onclick="guardarNube()">💾 GUARDAR PRODUCTO</button>
+    <b>Descripción</b><input id="desc" placeholder="Libra / 120 mL...">
+    <button id="btnGuardar" class="btn-green" onclick="guardarNube()">💾 GUARDAR PRODUCTO EN SU NEGOCIO</button>
   </div>
   <div class="card">
     <b>📋 En la nube: <span id="total2">0</span></b>
@@ -116,6 +117,18 @@ const NUBE = "https://api.npoint.io/";
 let DETECTADO = null;
 let ESTADO = { productos: [], ventas: {} };
 let LISTO_NUBE = false;
+let ULTIMA_FOTO_RAW = null;
+let ULTIMO_BOX = null;
+
+const FONDOS_NEGOCIO = {
+  "Farmacia":        { c1: "#e3f2fd", c2: "#bbdefb", acento: "#1565c0", icon: "💊" },
+  "Carnicería":      { c1: "#ffebee", c2: "#ffcdd2", acento: "#c62828", icon: "🥩" },
+  "Ferretería":      { c1: "#fff3e0", c2: "#ffe0b2", acento: "#ef6c00", icon: "🔧" },
+  "Panadería":       { c1: "#fdf3e7", c2: "#f5dcb8", acento: "#8d5524", icon: "🥖" },
+  "Comidas Rápidas": { c1: "#fffde7", c2: "#fff59d", acento: "#f57f17", icon: "🍔" },
+  "Legumbrería":     { c1: "#e8f5e9", c2: "#c8e6c9", acento: "#2e7d32", icon: "🥦" },
+  "Tienda General":  { c1: "#f3e5f5", c2: "#e1bee7", acento: "#6a1b9a", icon: "🛒" }
+};
 
 function guardarKey(val) {
   try { localStorage.setItem("gemini_key", val); } catch (e) {}
@@ -127,9 +140,7 @@ function irA(p) {
   if (p === "agregar") document.getElementById("pantallaAgregar").classList.add("activa");
   if (p === "vender") document.getElementById("pantallaVender").classList.add("activa");
   if (p === "historial") document.getElementById("pantallaHistorial").classList.add("activa");
-  if (p === "inicio" || p === "vender" || p === "historial") {
-    cargarNube();
-  }
+  if (p === "inicio" || p === "vender" || p === "historial") cargarNube();
   window.scrollTo(0, 0);
 }
 
@@ -142,7 +153,6 @@ window.onload = function() {
   cargarNube();
 };
 
-// ===== FECHAS Y VENTAS =====
 function hoyKey() {
   let d = new Date();
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -151,30 +161,19 @@ function formatearFecha(key) {
   let p = key.split("-");
   return p[2] + "/" + p[1] + "/" + p[0];
 }
+function escapeHtml(s) {
+  return String(s || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+}
 
-function migrarLocalSiExiste() {
-  try {
-    let hLocal = JSON.parse(localStorage.getItem("ventas_historial") || "{}");
-    let viejas = JSON.parse(localStorage.getItem("ventas_hoy") || "[]");
-    if (Array.isArray(viejas) && viejas.length) {
-      let k = hoyKey();
-      if (!hLocal[k]) hLocal[k] = [];
-      hLocal[k] = hLocal[k].concat(viejas);
-    }
-    if (hLocal && typeof hLocal === "object") {
-      Object.keys(hLocal).forEach(dia => {
-        if (!ESTADO.ventas[dia]) ESTADO.ventas[dia] = [];
-        let existentes = new Set(ESTADO.ventas[dia].map(x => (x.nombre || "") + "|" + (x.hora || "") + "|" + (x.precio || 0)));
-        (hLocal[dia] || []).forEach(v => {
-          let sig = (v.nombre || "") + "|" + (v.hora || "") + "|" + (v.precio || 0);
-          if (!existentes.has(sig)) {
-            ESTADO.ventas[dia].push(v);
-            existentes.add(sig);
-          }
-        });
-      });
-    }
-  } catch (e) {}
+function normalizarNegocio(cat) {
+  let t = (cat || "").toLowerCase();
+  if (t.includes("farmac") || t.includes("medic") || t.includes("drogu")) return "Farmacia";
+  if (t.includes("carn") || t.includes("pollo") || t.includes("cerdo") || t.includes("res")) return "Carnicería";
+  if (t.includes("ferret") || t.includes("herram") || t.includes("tornill")) return "Ferretería";
+  if (t.includes("panad") || t.includes("pan") || t.includes("pastel") || t.includes("repost")) return "Panadería";
+  if (t.includes("comida") || t.includes("hamburg") || t.includes("perro") || t.includes("pizza") || t.includes("salchipapa")) return "Comidas Rápidas";
+  if (t.includes("legumb") || t.includes("verdura") || t.includes("fruta") || t.includes("papa") || t.includes("fruver")) return "Legumbrería";
+  return "Tienda General";
 }
 
 function renderTodo() {
@@ -200,15 +199,13 @@ function renderTodo() {
   document.getElementById("lista").innerHTML = arr.map((p, i) => {
     let st = Number(p.stock ?? 0);
     let badge = p.vendido || st <= 0 ? "🔴 AGOTADO" : `✅ Stock: ${st}`;
-    let neg = p.negocio ? ` [${escapeHtml(p.negocio)}]` : "";
-    return `<p>${badge}${neg} <b>${escapeHtml(p.nombre)}</b> - $${(Number(p.precio) || 0).toLocaleString("es-CO")} <button style="width:auto;padding:4px 8px;background:#333" onclick="quitarVendido(${i})">Reponer</button></p>`;
+    let neg = normalizarNegocio(p.negocio);
+    return `<p>${badge} <span class="badge-cat">${escapeHtml(neg)}</span> <b>${escapeHtml(p.nombre)}</b> - $${(Number(p.precio) || 0).toLocaleString("es-CO")} <button style="width:auto;padding:4px 8px;background:#333;font-size:12px" onclick="quitarVendido(${i})">Reponer</button></p>`;
   }).join("");
 
   let dias = Object.keys(h).sort().reverse();
   let totalTodo = 0;
-  dias.forEach(k => {
-    totalTodo += (h[k] || []).reduce((s, v) => s + (Number(v.precio) || 0), 0);
-  });
+  dias.forEach(k => { totalTodo += (h[k] || []).reduce((s, v) => s + (Number(v.precio) || 0), 0); });
   document.getElementById("totalHistorial").innerText = "$" + totalTodo.toLocaleString("es-CO");
 
   if (!dias.length) {
@@ -223,9 +220,6 @@ function renderTodo() {
   }
 }
 
-function escapeHtml(s) {
-  return String(s || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
-}
 function toggleDia(k) {
   let el = document.getElementById("dia-" + k);
   if (el) el.style.display = el.style.display === "none" ? "block" : "none";
@@ -253,20 +247,18 @@ function verHistorialCompleto() {
   alert(texto);
 }
 
-// ===== NUBE (CARGAR Y GUARDAR) =====
+// ===== NUBE =====
 async function cargarNube() {
   try {
     let r = await fetch(NUBE + BIN_ID + "?t=" + Date.now());
     let data = await r.json();
     if (Array.isArray(data)) {
       ESTADO = { productos: data, ventas: {} };
-      migrarLocalSiExiste();
     } else if (data && typeof data === "object") {
       ESTADO = {
         productos: Array.isArray(data.productos) ? data.productos : [],
         ventas: (data.ventas && typeof data.ventas === "object") ? data.ventas : {}
       };
-      migrarLocalSiExiste();
     } else {
       ESTADO = { productos: [], ventas: {} };
     }
@@ -284,7 +276,7 @@ async function subirNube() {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(ESTADO)
   });
-  if (!res.ok) throw new Error("No se pudo guardar en la nube (" + res.status + ")");
+  if (!res.ok) throw new Error("Error nube (" + res.status + ")");
 }
 
 async function guardarNube() {
@@ -299,9 +291,10 @@ async function guardarNube() {
     let stockNum = Math.max(0, Number(document.getElementById("stock").value) || 0);
     let prevSrc = document.getElementById("preview").src || "";
     let fotoVal = prevSrc.startsWith("data:image") ? prevSrc : "";
+    let neg = normalizarNegocio(document.getElementById("negocio").value);
 
     let p = {
-      negocio: document.getElementById("negocio").value,
+      negocio: neg,
       nombre: n,
       precio: precioNum,
       stock: stockNum,
@@ -311,15 +304,13 @@ async function guardarNube() {
     };
 
     let idx = ESTADO.productos.findIndex(x => (x.nombre || "").toLowerCase().trim() === n.toLowerCase().trim());
-    if (!fotoVal && idx >= 0 && ESTADO.productos[idx].foto) {
-      p.foto = ESTADO.productos[idx].foto;
-    }
+    if (!fotoVal && idx >= 0 && ESTADO.productos[idx].foto) p.foto = ESTADO.productos[idx].foto;
     if (idx >= 0) ESTADO.productos[idx] = p;
     else ESTADO.productos.push(p);
 
     await subirNube();
     await cargarNube();
-    alert("✅ Guardado en la nube: " + n);
+    alert("✅ Guardado en " + neg + ": " + n);
 
     document.getElementById("nombre").value = "";
     document.getElementById("precio").value = "";
@@ -329,6 +320,8 @@ async function guardarNube() {
     document.getElementById("preview").style.display = "none";
     document.getElementById("fileInput").value = "";
     document.getElementById("status").innerText = "Esperando foto...";
+    ULTIMA_FOTO_RAW = null;
+    ULTIMO_BOX = null;
     irA("inicio");
   } catch (e) {
     alert("❌ Error al guardar: " + e.message);
@@ -388,24 +381,124 @@ async function quitarVendido(i) {
   await cargarNube();
 }
 
-// ===== FOTO E IA =====
+// ===== RECORTE + FONDO DE ESTUDIO =====
 function achicar(file, cb) {
   let r = new FileReader();
   r.onload = function(e) {
     let img = new Image();
     img.onload = function() {
       let c = document.createElement("canvas");
-      let max = 800, w = img.width, h = img.height;
-      if (w > max) { h = h * max / w; w = max; }
+      let max = 640, w = img.width, h = img.height;
+      if (w > max || h > max) {
+        if (w > h) { h = Math.round(h * max / w); w = max; }
+        else { w = Math.round(w * max / h); h = max; }
+      }
       c.width = w; c.height = h;
       c.getContext("2d").drawImage(img, 0, 0, w, h);
-      cb(c.toDataURL("image/jpeg", 0.7));
+      cb(c.toDataURL("image/jpeg", 0.72));
     };
     img.src = e.target.result;
   };
   r.readAsDataURL(file);
 }
 
+function generarFotoConFondo(dataUrl, box, negocio, cb) {
+  let img = new Image();
+  img.onload = function() {
+    const size = 480;
+    const c = document.createElement("canvas");
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext("2d");
+
+    const tema = FONDOS_NEGOCIO[normalizarNegocio(negocio)] || FONDOS_NEGOCIO["Tienda General"];
+    const grad = ctx.createLinearGradient(0, 0, size, size);
+    grad.addColorStop(0, tema.c1);
+    grad.addColorStop(1, tema.c2);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+
+    // Círculo suave decorativo de fondo
+    ctx.fillStyle = "rgba(255,255,255,0.65)";
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2, size * 0.41, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Calcular recorte usando box [ymin, xmin, ymax, xmax] en escala 0..1000
+    let sx = 0, sy = 0, sw = img.width, sh = img.height;
+    if (Array.isArray(box) && box.length === 4) {
+      let [ymin, xmin, ymax, xmax] = box.map(Number);
+      if (ymax > ymin && xmax > xmin) {
+        let pad = 40;
+        ymin = Math.max(0, ymin - pad);
+        xmin = Math.max(0, xmin - pad);
+        ymax = Math.min(1000, ymax + pad);
+        xmax = Math.min(1000, xmax + pad);
+        sx = (xmin / 1000) * img.width;
+        sy = (ymin / 1000) * img.height;
+        sw = ((xmax - xmin) / 1000) * img.width;
+        sh = ((ymax - ymin) / 1000) * img.height;
+      }
+    }
+
+    // Encajar el recorte centrado dentro de una tarjeta blanca limpia
+    const maxObj = size * 0.68;
+    const scale = Math.min(maxObj / sw, maxObj / sh);
+    const dw = Math.round(sw * scale);
+    const dh = Math.round(sh * scale);
+    const dx = Math.round((size - dw) / 2);
+    const dy = Math.round((size - dh) / 2);
+
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.18)";
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 8;
+    roundRect(ctx, dx - 8, dy - 8, dw + 16, dh + 16, 22);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    roundRect(ctx, dx, dy, dw, dh, 16);
+    ctx.clip();
+    ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+    ctx.restore();
+
+    // Etiqueta superior con el negocio
+    const label = tema.icon + " " + normalizarNegocio(negocio).toUpperCase();
+    ctx.font = "bold 16px Arial";
+    const tw = ctx.measureText(label).width + 24;
+    ctx.fillStyle = tema.acento;
+    roundRect(ctx, (size - tw) / 2, 16, tw, 30, 15);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    ctx.fillText(label, size / 2, 36);
+
+    cb(c.toDataURL("image/jpeg", 0.72));
+  };
+  img.src = dataUrl;
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function reaplicarFondo() {
+  if (!ULTIMA_FOTO_RAW) return;
+  let neg = document.getElementById("negocio").value;
+  generarFotoConFondo(ULTIMA_FOTO_RAW, ULTIMO_BOX, neg, function(finalImg) {
+    document.getElementById("preview").src = finalImg;
+  });
+}
+
+// ===== IA =====
 function buscarParecido(nombreIA) {
   let arr = ESTADO.productos || [];
   let n = (nombreIA || "").toLowerCase();
@@ -466,17 +559,18 @@ async function llamarIA(key, b64, modo) {
   let modelos = await conseguirModelosVision(key);
   if (!modelos.length) return { ok: false, error: "No tienes modelo de visión, brot" };
   let ultimoError = "";
+  const prompt = 'Analiza el producto principal de la foto. Devuelve SOLO un JSON válido sin markdown con esta estructura exacta: {"nombre":"nombre del producto","precio":0,"desc":"presentacion o peso corto","negocio":"Farmacia | Carnicería | Ferretería | Panadería | Comidas Rápidas | Legumbrería | Tienda General","box":[ymin,xmin,ymax,xmax]} donde box son coordenadas 0 a 1000 del producto principal.';
   for (let modelo of modelos.slice(0, 5)) {
     try {
       let statusEl = modo === "agregar" ? document.getElementById("status") : document.getElementById("statusV");
-      statusEl.innerText = "🤖 Probando: " + modelo + " ...";
+      statusEl.innerText = "🤖 Analizando y recortando con " + modelo + "...";
       let res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + modelo + ":generateContent?key=" + encodeURIComponent(key), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{
             parts: [
-              { text: 'Identifica el producto de esta foto de comercio o farmacia. Devuelve SOLO JSON sin markdown: {"nombre":"nombre completo","precio":0,"desc":"descripcion corta"}' },
+              { text: prompt },
               { inlineData: { mimeType: "image/jpeg", data: b64 } }
             ]
           }]
@@ -506,17 +600,35 @@ async function procesarFoto(ev, modo) {
     let statusEl = modo === "agregar" ? document.getElementById("status") : document.getElementById("statusV");
     prevEl.src = chico;
     prevEl.style.display = "block";
+    if (modo === "agregar") {
+      ULTIMA_FOTO_RAW = chico;
+      ULTIMO_BOX = null;
+    }
     statusEl.innerText = "🤖 Buscando modelo...";
-    if (!key) { statusEl.innerText = "⚠️ Sin clave, brot. Llena a mano."; return; }
+    if (!key) {
+      statusEl.innerText = "⚠️ Sin clave IA: aplicando fondo estándar.";
+      if (modo === "agregar") reaplicarFondo();
+      return;
+    }
     let b64 = chico.split(",")[1];
     let r = await llamarIA(key, b64, modo);
-    if (!r.ok) { statusEl.innerText = "⚠️ Error: " + r.error; return; }
+    if (!r.ok) {
+      statusEl.innerText = "⚠️ Error IA: " + r.error;
+      if (modo === "agregar") reaplicarFondo();
+      return;
+    }
     let j = r.data;
     if (modo === "agregar") {
+      let neg = normalizarNegocio(j.negocio || j.nombre);
+      document.getElementById("negocio").value = neg;
       document.getElementById("nombre").value = j.nombre || "";
-      document.getElementById("precio").value = j.precio || "";
+      if (j.precio) document.getElementById("precio").value = j.precio;
       document.getElementById("desc").value = j.desc || "";
-      statusEl.innerText = "✅ Listo con " + r.modelo + ", brot. Revisa y dale GUARDAR.";
+      ULTIMO_BOX = Array.isArray(j.box) ? j.box : null;
+      generarFotoConFondo(chico, ULTIMO_BOX, neg, function(finalImg) {
+        prevEl.src = finalImg;
+        statusEl.innerText = "✅ Recortado con fondo de " + neg + ". Revisa precio y dale GUARDAR.";
+      });
     } else {
       let enc = buscarParecido(j.nombre);
       if (enc) {
