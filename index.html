@@ -12,8 +12,6 @@ input,select{width:100%;padding:9px 10px;border:1px solid #ccc;border-radius:10p
 .buscador{margin-bottom:8px}
 .btn-pill{border:none;padding:6px 10px;border-radius:8px;font-weight:bold;cursor:pointer;font-size:12px}
 .banner-cerrado{background:#ffebee;border:1px solid #ef9a9a;color:#b71c1c;padding:8px 10px;border-radius:10px;margin-bottom:8px;font-size:12px;font-weight:bold;display:none}
-
-/* Categorías más compactas */
 .grid-cats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .cat-card{background:#fff;border-radius:12px;padding:10px 8px;text-align:center;box-shadow:0 1px 5px rgba(0,0,0,.07);cursor:pointer;position:relative}
 .cat-card:active{transform:scale(.98)}
@@ -22,10 +20,7 @@ input,select{width:100%;padding:9px 10px;border:1px solid #ccc;border-radius:10p
 .cat-title{font-weight:bold;font-size:13px;display:block}
 .cat-count{font-size:11px;color:#555;margin-top:2px;display:block}
 .tag-cerrada{background:#c62828;color:#fff;font-size:9px;padding:2px 6px;border-radius:6px;display:inline-block;margin-top:4px;font-weight:bold}
-
 .btn-volver{background:#333;color:#fff;border:none;padding:8px 12px;border-radius:8px;font-weight:bold;cursor:pointer;margin-bottom:8px;font-size:12px}
-
-/* Productos con marco e imagen más pequeños */
 .grid-prods{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .card{background:#fff;padding:7px;border-radius:11px;box-shadow:0 1px 5px rgba(0,0,0,.06);display:flex;flex-direction:column;justify-content:space-between}
 .card img{width:100%;height:105px;object-fit:cover;border-radius:8px;margin-bottom:5px}
@@ -35,7 +30,6 @@ input,select{width:100%;padding:9px 10px;border:1px solid #ccc;border-radius:10p
 .cat-tag{font-size:10px;color:#555;background:#eef2f7;padding:2px 5px;border-radius:5px;display:inline-block;margin-bottom:3px}
 .btn-add{width:100%;margin-top:6px;padding:7px;border:none;border-radius:8px;background:#25D366;color:#fff;font-weight:bold;cursor:pointer;font-size:12px}
 .btn-add:disabled{background:#bbb;cursor:not-allowed}
-
 .barra-carrito{position:fixed;left:0;right:0;bottom:0;background:#1b5e20;color:#fff;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 -2px 8px rgba(0,0,0,.15);z-index:20}
 .barra-carrito button{background:#fff;color:#1b5e20;border:none;padding:8px 12px;border-radius:8px;font-weight:bold;cursor:pointer;font-size:13px}
 .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;z-index:40}
@@ -68,7 +62,7 @@ input,select{width:100%;padding:9px 10px;border:1px solid #ccc;border-radius:10p
 <script>
 const CONFIG_ARRANQUE = {
   BIN_ID: "0b95ad94007b8eeba582",
-  WHATSAPP_NUMERO: "573000000000", // Cambia por tu WhatsApp (ej: 573001234567)
+  WHATSAPP_NUMERO: "573000000000",
   PORCENTAJE_SERVICIO: 10,
   VALOR_DOMICILIO: 4000,
   VALOR_BOLSA: 500,
@@ -520,64 +514,68 @@ function enviarPorWhatsApp() {
 }
 
 function render() {
-  document.getElementById("bannerCerrado").style.display = vitrinaAbierta ? "none" : "block";
-  let q = (document.getElementById("buscar").value || "").toLowerCase().trim();
+  try {
+    document.getElementById("bannerCerrado").style.display = vitrinaAbierta ? "none" : "block";
+    let q = (document.getElementById("buscar").value || "").toLowerCase().trim();
 
-  if (!catActiva && !q) {
-    document.getElementById("vistaCategorias").style.display = "block";
-    document.getElementById("vistaProductos").style.display = "none";
-    document.getElementById("gridCats").innerHTML = CATEGORIAS.map(function(c) {
-      let abiertaCat = categoriaAbierta(c.nombre);
-      let cant = productos.filter(function(p) {
-        return p.categoria === c.nombre && productoDisponible(p);
-      }).length;
-      return '<div class="cat-card ' + (!abiertaCat ? "cerrada" : "") + '" style="background:' + c.color + '" onclick="abrirCategoria(\'' + c.nombre + '\')">' +
-        '<span class="cat-icon">' + c.icon + '</span>' +
-        '<span class="cat-title">' + escapeHtml(c.nombre) + '</span>' +
-        '<span class="cat-count">' + cant + (cant === 1 ? " disponible" : " disponibles") + '</span>' +
-        (!abiertaCat ? '<span class="tag-cerrada">CERRADO</span>' : '') +
+    if (!catActiva && !q) {
+      document.getElementById("vistaCategorias").style.display = "block";
+      document.getElementById("vistaProductos").style.display = "none";
+      document.getElementById("gridCats").innerHTML = CATEGORIAS.map(function(c) {
+        let abiertaCat = categoriaAbierta(c.nombre);
+        let cant = productos.filter(function(p) {
+          return p.categoria === c.nombre && productoDisponible(p);
+        }).length;
+        return '<div class="cat-card ' + (!abiertaCat ? "cerrada" : "") + '" style="background:' + c.color + '" onclick="abrirCategoria(\'' + c.nombre + '\')">' +
+          '<span class="cat-icon">' + c.icon + '</span>' +
+          '<span class="cat-title">' + escapeHtml(c.nombre) + '</span>' +
+          '<span class="cat-count">' + cant + (cant === 1 ? " disponible" : " disponibles") + '</span>' +
+          (!abiertaCat ? '<span class="tag-cerrada">CERRADO</span>' : '') +
+        '</div>';
+      }).join("");
+      return;
+    }
+
+    document.getElementById("vistaCategorias").style.display = "none";
+    document.getElementById("vistaProductos").style.display = "block";
+
+    let filtrados = productos.filter(function(p) {
+      let matchCat = catActiva ? p.categoria === catActiva : true;
+      let matchText = q ? (((p.nombre || "").toLowerCase().includes(q)) || ((p.desc || "").toLowerCase().includes(q))) : true;
+      return matchCat && matchText;
+    });
+
+    let catObj = CATEGORIAS.find(function(x) { return x.nombre === catActiva; });
+    let abiertaActual = catActiva ? categoriaAbierta(catActiva) : vitrinaAbierta;
+    document.getElementById("tituloSeccion").innerText = catActiva
+      ? ((catObj ? catObj.icon : "🏪") + " " + catActiva + (!abiertaActual ? " (CERRADO)" : ""))
+      : ('🔍 Resultados para "' + q + '"');
+    document.getElementById("conteo").innerText = "Productos: " + filtrados.length;
+
+    if (!filtrados.length) {
+      document.getElementById("lista").innerHTML = "<p>No hay productos aquí todavía.</p>";
+      return;
+    }
+
+    document.getElementById("lista").innerHTML = filtrados.map(function(p) {
+      let disp = productoDisponible(p);
+      let idxReal = productos.findIndex(function(x) { return x.nombre === p.nombre; });
+      return '<div class="card ' + (!disp ? "apagado" : "") + '">' +
+        '<div>' +
+          (p.foto ? '<img src="' + p.foto + '" alt="' + escapeHtml(p.nombre) + '">' : "") +
+          '<span class="cat-tag">' + escapeHtml(p.categoria) + '</span><br>' +
+          '<b style="font-size:13px">' + escapeHtml(p.nombre) + '</b> ' + (!disp ? '<span class="etiqueta">NO DISP.</span>' : "") +
+          '<div style="font-size:11px;color:#666;margin-top:2px">' + escapeHtml(p.desc || "") + '</div>' +
+        '</div>' +
+        '<div>' +
+          '<div class="precio">' + formatoCOP(p.precio) + '</div>' +
+          '<button type="button" class="btn-add" ' + (!disp ? "disabled" : "") + ' onclick="agregarAlCarrito(' + idxReal + ')">' + (disp ? "+ Agregar" : "Cerrado / OFF") + '</button>' +
+        '</div>' +
       '</div>';
     }).join("");
-    return;
+  } catch (e) {
+    document.getElementById("estadoNube").innerText = "Aviso al mostrar: " + e.message;
   }
-
-  document.getElementById("vistaCategorias").style.display = "none";
-  document.getElementById("vistaProductos").style.display = "block";
-
-  let filtrados = productos.filter(function(p) {
-    let matchCat = catActiva ? p.categoria === catActiva : true;
-    let matchText = q ? (((p.nombre || "").toLowerCase().includes(q)) || ((p.desc || "").toLowerCase().includes(q))) : true;
-    return matchCat && matchText;
-  });
-
-  let catObj = CATEGORIAS.find(function(x) { return x.nombre === catActiva; });
-  let abiertaActual = catActiva ? categoriaAbierta(catActiva) : vitrinaAbierta;
-  document.getElementById("tituloSeccion").innerText = catActiva
-    ? ((catObj ? catObj.icon : "🏪") + " " + catActiva + (!abiertaActual ? " (CERRADO)" : ""))
-    : ('🔍 Resultados para "' + q + '"');
-  document.getElementById("conteo").innerText = "Productos: " + filtrados.length;
-
-  if (!filtrados.length) {
-    document.getElementById("lista").innerHTML = "<p>No hay productos aquí todavía.</p>";
-    return;
-  }
-
-  document.getElementById("lista").innerHTML = filtrados.map(function(p) {
-    let disp = productoDisponible(p);
-    let idxReal = productos.findIndex(function(x) { return x.nombre === p.nombre; });
-    return '<div class="card ' + (!disp ? "apagado" : "") + '">' +
-      '<div>' +
-        (p.foto ? '<img src="' + p.foto + '" alt="' + escapeHtml(p.nombre) + '">' : "") +
-        '<span class="cat-tag">' + escapeHtml(p.categoria) + '</span><br>' +
-        '<b style="font-size:13px">' + escapeHtml(p.nombre) + '</b> ' + (!disp ? '<span class="etiqueta">NO DISP.</span>' : "") +
-        '<div style="font-size:11px;color:#666;margin-top:2px">' + escapeHtml(p.desc || "") + '</div>' +
-      '</div>' +
-      '<div>' +
-        '<div class="precio">' + formatoCOP(p.precio) + '</div>' +
-        '<button type="button" class="btn-add" ' + (!disp ? "disabled" : "") + ' onclick="agregarAlCarrito(' + idxReal + ')">' + (disp ? "+ Agregar" : "Cerrado / OFF") + '</button>' +
-      '</div>' +
-    '</div>';
-  }).join("");
 }
 
 async function cargar() {
@@ -587,10 +585,13 @@ async function cargar() {
     let data = await r.json();
     let arr = Array.isArray(data) ? data : (data && Array.isArray(data.productos) ? data.productos : []);
     vitrinaAbierta = (data && typeof data === "object" && !Array.isArray(data)) ? (data.vitrinaAbierta !== false) : true;
-    categoriasAbiertas = (data && typeof data === "object" && !Array.isArray(data) && data.categoriasAbiertas) ? data.categoriasAbiertas : categoriasAbiertas;
+    if (data && typeof data === "object" && !Array.isArray(data) && data.categoriasAbiertas && typeof data.categoriasAbiertas === "object") {
+      categoriasAbiertas = Object.assign({}, categoriasAbiertas, data.categoriasAbiertas);
+    }
 
     let mapa = new Map();
     arr.forEach(function(p) {
+      if (!p || typeof p !== "object") return;
       let k = (p.nombre || "").toLowerCase().trim();
       if (k) {
         let catLimpia = normalizarCategoria(p.categoria || p.negocio, p.nombre);
