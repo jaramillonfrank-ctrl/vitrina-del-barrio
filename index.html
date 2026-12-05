@@ -423,4 +423,625 @@
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center">
         <h3 style="margin:0;font-size:16px">🛒 Tu Mandado</h3>
-        <button type="button" onclick="cerrarModal('modalPedido')" style="border:none;background:#eee;padding:5px 9px;border-
+        <button type="button" onclick="cerrarModal('modalPedido')" style="border:none;background:#eee;padding:5px 9px;border-radius:7px;font-weight:bold;cursor:pointer">✕</button>
+      </div>
+
+      <div id="avisoHorarioModal" class="banner-cerrado" style="margin-top:8px">🕒 Vitrina o categoría cerrada fuera de horario.</div>
+      <div id="itemsCarrito" style="margin-top:8px"></div>
+
+      <div style="margin-top:8px">
+        <label style="font-size:11px;font-weight:bold;display:block;margin-bottom:3px">Bolsas de la app</label>
+        <select id="cantBolsas" onchange="renderModalPedido(); actualizarBarra();">
+          <option value="0">Sin bolsas ($0)</option>
+          <option value="1">1 bolsa de la app</option>
+          <option value="2" selected>2 bolsas de la app</option>
+          <option value="3">3 bolsas de la app</option>
+          <option value="4">4 bolsas de la app</option>
+        </select>
+      </div>
+
+      <div class="caja-pago" id="desgloseCostos"></div>
+
+      <div class="aviso-precio">
+        <b>Trato claro:</b> Si el producto sube al comprarlo te aviso primero; si baja te devuelvo la diferencia. Si no se consigue, verás alternativas en vivo.
+      </div>
+
+      <label style="font-size:11px;font-weight:bold;display:block;margin-top:8px">Método de pago</label>
+      <select id="metodoPago">
+        <option value="Transferencia / Nequi / Daviplata a la cuenta">Transferencia / Nequi / Daviplata a la cuenta</option>
+        <option value="Efectivo al recibir">Efectivo al recibir</option>
+      </select>
+
+      <input id="nombreCliente" placeholder="Tu nombre" style="margin-top:6px">
+      <input id="direccionCliente" placeholder="Dirección o punto de entrega *" style="margin-top:6px">
+      <input id="notaCliente" placeholder="Notas adicionales (ej: tocar timbre, cambio de billete)" style="margin-top:6px">
+
+      <button type="button" id="btnEnviarWA" class="btn-wa" onclick="enviarPorWhatsApp()">📲 Enviar pedido por WhatsApp</button>
+    </div>
+  </div>
+
+  <!-- Modal Seguimiento En Vivo -->
+  <div class="modal-bg" id="modalVivo" onclick="cerrarModalFondo(event,'modalVivo')">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h3 style="margin:0;font-size:16px">🏃 Seguimiento del Mandado</h3>
+        <button type="button" onclick="cerrarModal('modalVivo')" style="border:none;background:#eee;padding:5px 9px;border-radius:7px;font-weight:bold;cursor:pointer">✕</button>
+      </div>
+
+      <div class="pista-vivo">
+        <div class="burbuja-muneco" id="burbujaEstado">Listo para arrancar por tus productos...</div>
+        <div class="camino-linea">
+          <div class="muneco caminando" id="muneco">
+            <svg width="32" height="32" viewBox="0 0 36 36">
+              <circle cx="18" cy="7" r="4.5" fill="#1b5e20"/>
+              <line x1="18" y1="12" x2="18" y2="23" stroke="#1b5e20" stroke-width="3" stroke-linecap="round"/>
+              <line x1="18" y1="15" x2="11" y2="20" stroke="#1b5e20" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="18" y1="15" x2="25" y2="19" stroke="#1b5e20" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="18" y1="23" x2="12" y2="33" stroke="#1b5e20" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="18" y1="23" x2="24" y2="33" stroke="#1b5e20" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:#444;font-weight:bold">
+          <span>Pago/Lista</span>
+          <span>Comprando</span>
+          <span>Entrega</span>
+        </div>
+      </div>
+
+      <div id="resumenVivo" class="caja-pago"></div>
+      <div id="listaVivo"></div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. CONFIGURACIÓN GENERAL
+    // ==========================================
+    const CONFIG_ARRANQUE = {
+      BIN_ID: "0b95ad94007b8eeba582",
+      WHATSAPP_NUMERO: "573000000000",
+      PORCENTAJE_SERVICIO: 10,
+      VALOR_DOMICILIO: 4000,
+      VALOR_BOLSA: 500,
+      CUENTA_RESUMEN: "Nequi / Daviplata / Transferencia: 300 000 0000"
+    };
+
+    const CATEGORIAS = [
+      { nombre: "Farmacia",        icon: "💊", color: "#e3f2fd" },
+      { nombre: "Carnicería",      icon: "🥩", color: "#ffebee" },
+      { nombre: "Ferretería",      icon: "🔧", color: "#fff3e0" },
+      { nombre: "Panadería",       icon: "🥖", color: "#fdf3e7" },
+      { nombre: "Comidas Rápidas", icon: "🍔", color: "#fffde7" },
+      { nombre: "Legumbrería",     icon: "🥦", color: "#e8f5e9" },
+      { nombre: "Tienda General",  icon: "🛒", color: "#f3e5f5" }
+    ];
+
+    // ==========================================
+    // 2. ESTADO DE LA APLICACIÓN
+    // ==========================================
+    let productos = [];
+    let vitrinaAbierta = true;
+    let categoriasAbiertas = {
+      "Farmacia": true,
+      "Carnicería": true,
+      "Ferretería": true,
+      "Panadería": true,
+      "Comidas Rápidas": true,
+      "Legumbrería": true,
+      "Tienda General": true
+    };
+    let catActiva = null;
+    let carrito = JSON.parse(localStorage.getItem("vitrina_carrito") || "[]");
+    let seguimiento = JSON.parse(localStorage.getItem("vitrina_seguimiento") || '{"cliente":"","direccion":"","items":[]}');
+
+    function guardarEstadoLocal() {
+      localStorage.setItem("vitrina_carrito", JSON.stringify(carrito));
+      localStorage.setItem("vitrina_seguimiento", JSON.stringify(seguimiento));
+    }
+
+    // ==========================================
+    // 3. UTILIDADES Y FORMATO
+    // ==========================================
+    function textoSeguro(s) {
+      return String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function formatoCOP(n) {
+      return "$" + (Number(n) || 0).toLocaleString("es-CO");
+    }
+
+    function obtenerFotoValida(foto) {
+      const f = String(foto || "").trim();
+      if (f.startsWith("data:image/") || f.startsWith("https://") || f.startsWith("http://")) {
+        return f;
+      }
+      return "";
+    }
+
+    function normalizarCategoria(cat, nombreProd) {
+      const t = ((cat || "") + " " + (nombreProd || "")).toLowerCase();
+      if (/farmac|medic|acetamin|ibuprof|jarabe/.test(t)) return "Farmacia";
+      if (/carn|pollo|cerdo|res|molida/.test(t)) return "Carnicería";
+      if (/ferret|herram|tornill|cemento|tubo/.test(t)) return "Ferretería";
+      if (/panad|pan |buñuelo|pandebono|torta/.test(t)) return "Panadería";
+      if (/comida|hamburg|perro|pizza|salchipapa/.test(t)) return "Comidas Rápidas";
+      if (/legumb|verdura|fruta|papa|tomate|cebolla|platano|plátano/.test(t)) return "Legumbrería";
+      return "Tienda General";
+    }
+
+    function categoriaAbierta(cat) {
+      return vitrinaAbierta && (categoriasAbiertas[cat] !== false);
+    }
+
+    function productoDisponible(p) {
+      if (!vitrinaAbierta) return false;
+      if (categoriasAbiertas[p.categoria] === false) return false;
+      if (p.activo === false || p.vendido) return false;
+      if (p.stock !== undefined && p.stock !== null && p.stock !== "" && Number(p.stock) <= 0) return false;
+      return true;
+    }
+
+    // ==========================================
+    // 4. NAVEGACIÓN Y MODALES
+    // ==========================================
+    function abrirCategoria(nombre) {
+      catActiva = nombre;
+      document.getElementById("buscar").value = "";
+      render();
+    }
+
+    function volverCategorias() {
+      catActiva = null;
+      document.getElementById("buscar").value = "";
+      render();
+    }
+
+    function verFoto(idx) {
+      const p = productos[idx];
+      const url = p ? obtenerFotoValida(p.foto) : "";
+      if (!url) return;
+      document.getElementById("tituloFoto").innerText = p.nombre || "Producto";
+      document.getElementById("imgAmpliada").src = url;
+      document.getElementById("modalFoto").classList.add("abierto");
+    }
+
+    function abrirModal(tipo) {
+      if (tipo === "pedido") {
+        renderModalPedido();
+        document.getElementById("modalPedido").classList.add("abierto");
+      }
+    }
+
+    function cerrarModal(id) {
+      document.getElementById(id).classList.remove("abierto");
+    }
+
+    function cerrarModalFondo(ev, id) {
+      if (ev.target.id === id) cerrarModal(id);
+    }
+
+    // ==========================================
+    // 5. CARRITO Y CÁLCULOS
+    // ==========================================
+    function agregarAlCarrito(idx) {
+      const p = productos[idx];
+      if (!p || !productoDisponible(p)) return;
+
+      const existente = carrito.find(item => item.nombre === p.nombre);
+      if (existente) {
+        existente.cant += 1;
+      } else {
+        carrito.push({
+          nombre: p.nombre,
+          categoria: p.categoria,
+          precio: Number(p.precio) || 0,
+          cant: 1
+        });
+      }
+      guardarEstadoLocal();
+      actualizarBarra();
+    }
+
+    function cambiarCant(idx, delta) {
+      const item = carrito[idx];
+      if (!item) return;
+      item.cant += delta;
+      if (item.cant <= 0) {
+        carrito.splice(idx, 1);
+      }
+      guardarEstadoLocal();
+      actualizarBarra();
+      renderModalPedido();
+    }
+
+    function calcularTotales() {
+      if (!carrito.length) {
+        return { subtotal: 0, servicio: 0, bolsasCant: 0, totalBolsas: 0, domicilio: 0, totalFinal: 0 };
+      }
+      const subtotal = carrito.reduce((acc, it) => acc + (Number(it.precio) || 0) * it.cant, 0);
+      const servicio = Math.round(subtotal * ((Number(CONFIG_ARRANQUE.PORCENTAJE_SERVICIO) || 0) / 100));
+      const selBolsas = document.getElementById("cantBolsas");
+      const bolsasCant = selBolsas ? Number(selBolsas.value) : 2;
+      const totalBolsas = bolsasCant * (Number(CONFIG_ARRANQUE.VALOR_BOLSA) || 0);
+      const domicilio = Number(CONFIG_ARRANQUE.VALOR_DOMICILIO) || 0;
+      const totalFinal = subtotal + servicio + totalBolsas + domicilio;
+
+      return { subtotal, servicio, bolsasCant, totalBolsas, domicilio, totalFinal };
+    }
+
+    function actualizarBarra() {
+      const cantTotal = carrito.reduce((acc, it) => acc + it.cant, 0);
+      const t = calcularTotales();
+      document.getElementById("resumenBarra").innerText =
+        `${cantTotal} ${cantTotal === 1 ? "producto" : "productos"} · ${formatoCOP(t.totalFinal)}`;
+    }
+
+    function hayAlgunaCategoriaCerradaEnCarrito() {
+      return carrito.some(it => !categoriaAbierta(it.categoria));
+    }
+
+    function renderModalPedido() {
+      const aviso = document.getElementById("avisoHorarioModal");
+      const btnWA = document.getElementById("btnEnviarWA");
+      const bloqueado = !vitrinaAbierta || hayAlgunaCategoriaCerradaEnCarrito();
+
+      if (!vitrinaAbierta) {
+        aviso.style.display = "block";
+        aviso.innerText = "🕒 Vitrina CERRADA en este momento. No se reciben pedidos fuera de horario.";
+      } else if (hayAlgunaCategoriaCerradaEnCarrito()) {
+        aviso.style.display = "block";
+        aviso.innerText = "🕒 Una categoría de tu pedido está CERRADA por horario.";
+      } else {
+        aviso.style.display = "none";
+      }
+      btnWA.disabled = bloqueado || carrito.length === 0;
+
+      const cont = document.getElementById("itemsCarrito");
+      if (!carrito.length) {
+        cont.innerHTML = "<p style='color:#666;font-size:13px'>Aún no has agregado productos.</p>";
+      } else {
+        cont.innerHTML = carrito.map((it, idx) => {
+          const abiertaCat = categoriaAbierta(it.categoria);
+          return `
+            <div class="fila-item">
+              <div>
+                <b>${textoSeguro(it.nombre)}</b> ${!abiertaCat ? '<span class="etiqueta">CERRADO</span>' : ''}
+                <br><small style="color:#666">${textoSeguro(it.categoria)} · ${formatoCOP(it.precio)} c/u</small>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px">
+                <button type="button" class="qty-btn" onclick="cambiarCant(${idx}, -1)">-</button>
+                <b>${it.cant}</b>
+                <button type="button" class="qty-btn" onclick="cambiarCant(${idx}, 1)">+</button>
+              </div>
+            </div>`;
+        }).join("");
+      }
+
+      const t = calcularTotales();
+      document.getElementById("desgloseCostos").innerHTML = `
+        <div class="fila-item" style="border:none;padding:2px 0"><span>Subtotal productos:</span><b>${formatoCOP(t.subtotal)}</b></div>
+        <div class="fila-item" style="border:none;padding:2px 0"><span>Servicio (${CONFIG_ARRANQUE.PORCENTAJE_SERVICIO || 0}%):</span><b>${formatoCOP(t.servicio)}</b></div>
+        <div class="fila-item" style="border:none;padding:2px 0"><span>Bolsas de la app (${t.bolsasCant}):</span><b>${formatoCOP(t.totalBolsas)}</b></div>
+        <div class="fila-item" style="border:none;padding:2px 0"><span>Domicilio:</span><b>${formatoCOP(t.domicilio)}</b></div>
+        <div class="fila-item" style="border-top:1px solid #c5e1a5;border-bottom:none;padding-top:5px;margin-top:4px;font-size:14px">
+          <span><b>Total estimado:</b></span><b style="color:#1b5e20">${formatoCOP(t.totalFinal)}</b>
+        </div>
+        <div style="margin-top:5px;color:#33691e;font-size:11px"><b>Cuenta:</b> ${textoSeguro(CONFIG_ARRANQUE.CUENTA_RESUMEN)}</div>
+      `;
+    }
+
+    // ==========================================
+    // 6. SEGUIMIENTO EN VIVO Y WHATSAPP
+    // ==========================================
+    function buscarAlternativas(item) {
+      return productos
+        .filter(p => p.categoria === item.categoria && p.nombre !== item.nombre && productoDisponible(p))
+        .slice(0, 2);
+    }
+
+    function crearSeguimientoDesdeCarrito(nombre, dir) {
+      seguimiento = {
+        cliente: nombre,
+        direccion: dir,
+        items: carrito.map(it => ({
+          nombre: it.nombre,
+          categoria: it.categoria,
+          cant: it.cant,
+          precioEstimado: Number(it.precio) || 0,
+          precioConseguido: Number(it.precio) || 0,
+          estado: "pendiente",
+          alternativas: buscarAlternativas(it).map(a => ({ nombre: a.nombre, precio: Number(a.precio) || 0 })),
+          elegida: null
+        }))
+      };
+      guardarEstadoLocal();
+    }
+
+    function abrirSeguimiento() {
+      renderSeguimiento();
+      document.getElementById("modalVivo").classList.add("abierto");
+    }
+
+    function elegirAlternativa(idxItem, idxAlt) {
+      const it = seguimiento.items[idxItem];
+      if (!it || !it.alternativas || !it.alternativas[idxAlt]) return;
+      const a = it.alternativas[idxAlt];
+      it.elegida = a.nombre;
+      it.precioConseguido = Number(a.precio) || 0;
+      it.estado = "conseguido";
+      guardarEstadoLocal();
+      renderSeguimiento();
+    }
+
+    function omitirFalta(idxItem) {
+      const it = seguimiento.items[idxItem];
+      if (!it) return;
+      it.elegida = "Omitido (se ajusta a tu favor)";
+      it.precioConseguido = 0;
+      it.estado = "conseguido";
+      guardarEstadoLocal();
+      renderSeguimiento();
+    }
+
+    function renderSeguimiento() {
+      const items = seguimiento.items || [];
+      const muneco = document.getElementById("muneco");
+      const burbuja = document.getElementById("burbujaEstado");
+      const listaVivo = document.getElementById("listaVivo");
+      const resumenVivo = document.getElementById("resumenVivo");
+
+      if (!items.length) {
+        muneco.style.left = "0%";
+        muneco.classList.remove("caminando");
+        burbuja.innerText = "Envía un pedido para ver al muñequito en camino.";
+        resumenVivo.innerHTML = "";
+        listaVivo.innerHTML = "<p style='color:#666;font-size:12px'>No hay mandado activo aún.</p>";
+        return;
+      }
+
+      const totalItems = items.length;
+      const resueltos = items.filter(x => x.estado === "conseguido").length;
+      const hayFalta = items.some(x => x.estado === "falta");
+      const pct = Math.min(86, Math.round((resueltos / totalItems) * 86));
+      muneco.style.left = pct + "%";
+
+      if (hayFalta) {
+        muneco.classList.remove("caminando");
+        burbuja.innerText = "¡Alerta! Falta un producto. Elige alternativa abajo.";
+      } else if (resueltos === totalItems) {
+        muneco.classList.add("caminando");
+        burbuja.innerText = "¡Todo listo! En camino a " + (seguimiento.direccion || "tu entrega");
+      } else {
+        muneco.classList.add("caminando");
+        burbuja.innerText = `Conseguidos ${resueltos} de ${totalItems} productos...`;
+      }
+
+      const gastadoReal = items.reduce((acc, x) => {
+        return acc + (x.estado === "conseguido" ? (Number(x.precioConseguido) || 0) * x.cant : 0);
+      }, 0);
+
+      resumenVivo.innerHTML = `
+        <div><b>Cliente:</b> ${textoSeguro(seguimiento.cliente || "Cliente")} · <b>Entrega:</b> ${textoSeguro(seguimiento.direccion || "Por confirmar")}</div>
+        <div style="margin-top:3px"><b>Conseguido hasta ahora:</b> <span style="color:#1b5e20;font-weight:bold">${formatoCOP(gastadoReal)}</span></div>
+      `;
+
+      listaVivo.innerHTML = items.map((it, idx) => {
+        let badge = '<span class="estado-badge st-pendiente">Buscando...</span>';
+        let detallePrecio = `Estimado: ${formatoCOP(it.precioEstimado * it.cant)}`;
+
+        if (it.estado === "conseguido") {
+          badge = '<span class="estado-badge st-ok">Conseguido</span>';
+          detallePrecio = `Conseguido en: <b>${formatoCOP(it.precioConseguido * it.cant)}</b>` +
+            (it.elegida ? ` <small>(${textoSeguro(it.elegida)})</small>` : "");
+        } else if (it.estado === "falta") {
+          badge = '<span class="estado-badge st-falta">No se consiguió</span>';
+        }
+
+        let altHtml = "";
+        if (it.estado === "falta") {
+          const btns = (it.alternativas || []).map((a, aIdx) =>
+            `<button type="button" class="alt-btn" onclick="elegirAlternativa(${idx},${aIdx})">Cambiar por ${textoSeguro(a.nombre)} (${formatoCOP(a.precio)})</button>`
+          ).join("");
+          altHtml = `
+            <div class="alt-box">
+              <b>Alternativas en tiempo real:</b><br>
+              ${btns}
+              <button type="button" class="alt-btn" style="background:#757575" onclick="omitirFalta(${idx})">No llevar y ajustar saldo</button>
+            </div>`;
+        }
+
+        return `
+          <div class="item-vivo">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <b>${it.cant}x ${textoSeguro(it.nombre)}</b>
+              ${badge}
+            </div>
+            <div style="color:#555;margin-top:3px">${detallePrecio}</div>
+            ${altHtml}
+          </div>`;
+      }).join("");
+    }
+
+    function enviarPorWhatsApp() {
+      if (!carrito.length) {
+        alert("Agrega al menos un producto.");
+        return;
+      }
+      if (!vitrinaAbierta || hayAlgunaCategoriaCerradaEnCarrito()) {
+        alert("La vitrina o una categoría de tu pedido está cerrada en este momento.");
+        return;
+      }
+
+      const nombre = document.getElementById("nombreCliente").value.trim() || "Cliente";
+      const dir = document.getElementById("direccionCliente").value.trim();
+      if (!dir) {
+        alert("Por favor escribe tu dirección o punto de entrega.");
+        document.getElementById("direccionCliente").focus();
+        return;
+      }
+
+      const nota = document.getElementById("notaCliente").value.trim();
+      const metodo = document.getElementById("metodoPago").value;
+      const t = calcularTotales();
+
+      crearSeguimientoDesdeCarrito(nombre, dir);
+
+      const lineas = carrito.map(it =>
+        `• ${it.cant}x ${it.nombre} (${it.categoria}) — ${formatoCOP(it.precio * it.cant)}`
+      );
+
+      const partes = [
+        "🛒 *PEDIDO LISTO - VITRINA DEL BARRIO*",
+        `👤 Nombre: ${nombre}`,
+        `📍 Dirección: ${dir}`,
+        `💳 Pago: ${metodo}`,
+        "",
+        "*Lista a conseguir:*",
+        ...lineas,
+        "",
+        `Subtotal: ${formatoCOP(t.subtotal)}`,
+        `Servicio (${CONFIG_ARRANQUE.PORCENTAJE_SERVICIO || 0}%): ${formatoCOP(t.servicio)}`,
+        `Bolsas (${t.bolsasCant}): ${formatoCOP(t.totalBolsas)}`,
+        `Domicilio: ${formatoCOP(t.domicilio)}`,
+        `*TOTAL A PAGAR: ${formatoCOP(t.totalFinal)}*`,
+        "ℹ️ Si sube te consulto antes de llevar; si baja te devuelvo la diferencia."
+      ];
+
+      if (nota) partes.push(`\n📝 Nota: ${nota}`);
+      partes.push(`\nCuenta: ${CONFIG_ARRANQUE.CUENTA_RESUMEN}`);
+
+      const url = `https://wa.me/${CONFIG_ARRANQUE.WHATSAPP_NUMERO}?text=${encodeURIComponent(partes.join("\n"))}`;
+      window.open(url, "_blank");
+      cerrarModal("modalPedido");
+      abrirSeguimiento();
+    }
+
+    // ==========================================
+    // 7. RENDERIZADO Y CONEXIÓN A LA NUBE
+    // ==========================================
+    function render() {
+      document.getElementById("bannerCerrado").style.display = vitrinaAbierta ? "none" : "block";
+      const q = (document.getElementById("buscar").value || "").toLowerCase().trim();
+
+      if (!catActiva && !q) {
+        document.getElementById("vistaCategorias").style.display = "block";
+        document.getElementById("vistaProductos").style.display = "none";
+
+        document.getElementById("gridCats").innerHTML = CATEGORIAS.map((c, cIdx) => {
+          const abiertaCat = categoriaAbierta(c.nombre);
+          const cant = productos.filter(p => p.categoria === c.nombre && productoDisponible(p)).length;
+          return `
+            <div class="cat-card ${!abiertaCat ? "cerrada" : ""}" style="background:${c.color}" onclick="abrirCategoria('${c.nombre}')">
+              <span class="cat-icon">${c.icon}</span>
+              <span class="cat-title">${textoSeguro(c.nombre)}</span>
+              <span class="cat-count">${cant} ${cant === 1 ? "disponible" : "disponibles"}</span>
+              ${!abiertaCat ? '<span class="tag-cerrada">CERRADO</span>' : ''}
+            </div>`;
+        }).join("");
+        return;
+      }
+
+      document.getElementById("vistaCategorias").style.display = "none";
+      document.getElementById("vistaProductos").style.display = "block";
+
+      const filtrados = productos.filter(p => {
+        const matchCat = catActiva ? p.categoria === catActiva : true;
+        const matchText = q
+          ? ((p.nombre || "").toLowerCase().includes(q) || (p.desc || "").toLowerCase().includes(q))
+          : true;
+        return matchCat && matchText;
+      });
+
+      const catObj = CATEGORIAS.find(x => x.nombre === catActiva);
+      const abiertaActual = catActiva ? categoriaAbierta(catActiva) : vitrinaAbierta;
+
+      document.getElementById("tituloSeccion").innerText = catActiva
+        ? `${catObj ? catObj.icon : "🏪"} ${catActiva}${!abiertaActual ? " (CERRADO)" : ""}`
+        : `🔍 Resultados para "${q}"`;
+      document.getElementById("conteo").innerText = `Productos: ${filtrados.length}`;
+
+      if (!filtrados.length) {
+        document.getElementById("lista").innerHTML = "<p style='grid-column:1/-1;color:#666'>No hay productos aquí todavía.</p>";
+        return;
+      }
+
+      document.getElementById("lista").innerHTML = filtrados.map(p => {
+        const disp = productoDisponible(p);
+        const idxReal = productos.findIndex(x => x.nombre === p.nombre);
+        const urlFoto = obtenerFotoValida(p.foto);
+        const fotoHtml = urlFoto
+          ? `<img src="${textoSeguro(urlFoto)}" alt="${textoSeguro(p.nombre)}" onclick="verFoto(${idxReal})" onerror="this.outerHTML='<div class=sin-foto>Sin foto</div>'">`
+          : `<div class="sin-foto">Sin foto</div>`;
+
+        return `
+          <div class="card ${!disp ? "apagado" : ""}">
+            <div>
+              ${fotoHtml}
+              <span class="cat-tag">${textoSeguro(p.categoria)}</span><br>
+              <b style="font-size:13px">${textoSeguro(p.nombre)}</b> ${!disp ? '<span class="etiqueta">NO DISP.</span>' : ""}
+              <div style="font-size:11px;color:#666;margin-top:2px">${textoSeguro(p.desc || "")}</div>
+            </div>
+            <div>
+              <div class="precio">${formatoCOP(p.precio)}</div>
+              <button type="button" class="btn-add" ${!disp ? "disabled" : ""} onclick="agregarAlCarrito(${idxReal})">
+                ${disp ? "+ Agregar" : "Cerrado / OFF"}
+              </button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    async function cargar() {
+      document.getElementById("estadoNube").innerText = "Sincronizando...";
+      try {
+        const r = await fetch(`https://api.npoint.io/${CONFIG_ARRANQUE.BIN_ID}?t=${Date.now()}`);
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        const data = await r.json();
+
+        const arr = Array.isArray(data) ? data : (data && Array.isArray(data.productos) ? data.productos : []);
+        vitrinaAbierta = (data && typeof data === "object" && !Array.isArray(data)) ? (data.vitrinaAbierta !== false) : true;
+
+        if (data && data.categoriasAbiertas && typeof data.categoriasAbiertas === "object") {
+          Object.assign(categoriasAbiertas, data.categoriasAbiertas);
+        }
+
+        const mapa = new Map();
+        arr.forEach(p => {
+          if (!p || typeof p !== "object") return;
+          const clave = (p.nombre || "").toLowerCase().trim();
+          if (clave) {
+            mapa.set(clave, {
+              nombre: p.nombre,
+              categoria: normalizarCategoria(p.categoria || p.negocio, p.nombre),
+              precio: p.precio,
+              stock: p.stock,
+              desc: p.desc,
+              foto: p.foto,
+              activo: p.activo !== false,
+              vendido: Boolean(p.vendido)
+            });
+          }
+        });
+
+        productos = Array.from(mapa.values());
+        document.getElementById("estadoNube").innerText = `${vitrinaAbierta ? "🟢 Abierto" : "🔴 Cerrado"} · ${productos.length} productos`;
+      } catch (e) {
+        document.getElementById("estadoNube").innerText = "⚠️ Sin conexión con la nube (revisar BIN_ID o red)";
+      }
+      render();
+      actualizarBarra();
+    }
+
+    // Arranque inicial
+    actualizarBarra();
+    render();
+    cargar();
+  </script>
+</body>
+</html>
