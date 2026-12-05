@@ -218,10 +218,10 @@ var CATEGORIAS = [
 
 function textoSeguro(s) {
   return String(s || "")
-    .replace(/&/g, "&")
-    .replace(/</g, "<")
-    .replace(/>/g, ">")
-    .replace(new RegExp("\u0022", "g"), """);
+    .split("&").join("&")
+    .split("<").join("<")
+    .split(">").join(">")
+    .split(String.fromCharCode(34)).join(""");
 }
 function formatoCOP(n) {
   return "$" + (Number(n) || 0).toLocaleString("es-CO");
