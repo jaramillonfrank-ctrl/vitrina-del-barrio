@@ -114,14 +114,16 @@
       border-radius: 8px;
       margin-bottom: 5px;
       overflow: hidden;
-      background: #d8ecf8;
+      background: #e6f2fa;
       cursor: pointer;
+      position: relative;
     }
     .marco-foto img {
       width: 100%;
       height: 100%;
       object-fit: cover;
-      transform: scale(1.22);
+      transform-origin: center var(--pos-y, 50%);
+      transform: scale(var(--zoom, 1.36));
       display: block;
     }
     .sin-foto {
@@ -982,8 +984,11 @@
         const disp = productoDisponible(p);
         const idxReal = productos.findIndex(x => x.nombre === p.nombre);
         const urlFoto = obtenerFotoValida(p.foto);
+        const zoomVal = Number(p.zoom) > 0 ? Number(p.zoom) : 1.36;
+        const posYVal = String(p.posY || "50%");
+
         const fotoHtml = urlFoto
-          ? `<div class="marco-foto" onclick="verFoto(${idxReal})"><img src="${textoSeguro(urlFoto)}" alt="${textoSeguro(p.nombre)}" onerror="this.parentElement.outerHTML='<div class=sin-foto>Sin foto</div>'"></div>`
+          ? `<div class="marco-foto" onclick="verFoto(${idxReal})"><img src="${textoSeguro(urlFoto)}" alt="${textoSeguro(p.nombre)}" style="--zoom:${zoomVal};--pos-y:${textoSeguro(posYVal)}" onerror="this.parentElement.outerHTML='<div class=sin-foto>Sin foto</div>'"></div>`
           : `<div class="sin-foto">Sin foto</div>`;
 
         return `
@@ -1030,6 +1035,8 @@
               stock: p.stock,
               desc: p.desc,
               foto: p.foto,
+              zoom: p.zoom,
+              posY: p.posY,
               activo: p.activo !== false,
               vendido: Boolean(p.vendido)
             });
