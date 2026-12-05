@@ -455,10 +455,10 @@
       <div id="avisoHorarioModal" class="banner-cerrado" style="margin-top:8px">🕒 Vitrina o categoría cerrada fuera de horario.</div>
       <div id="itemsCarrito" style="margin-top:8px"></div>
 
-      <!-- 1. Rastreo GPS automático y radio de 500 m -->
+      <!-- 1. Rastreo GPS automático y radio de 1 km -->
       <div class="caja-gps" id="cajaGPS">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-          <b style="font-size:12px">1. Ubicación GPS (máx. 500 m)</b>
+          <b style="font-size:12px">1. Ubicación GPS (máx. 1 km)</b>
           <button type="button" class="btn-pill" onclick="rastrearUbicacionAuto(true)" style="background:#fff;color:#0d47a1;padding:5px 8px">
             📍 Actualizar
           </button>
@@ -554,7 +554,7 @@
         lat: 6.2442,    // Reemplaza con la latitud exacta de tu punto base en Google Maps
         lon: -75.5812   // Reemplaza con la longitud exacta de tu punto base en Google Maps
       },
-      MAX_KM_DOMICILIO: 0.5, // 500 metros a la redonda
+      MAX_KM_DOMICILIO: 1, // 1 kilómetro a la redonda
       PAGOS: {
         nequi: {
           nombre: "Nequi",
@@ -604,7 +604,7 @@
     let medioPagoActual = "nequi";
     let ubicacionLink = "";
     let distanciaKm = null;
-    let dentroDeRadio = null; // null = aún sin medir, true = <= 500m, false = > 500m
+    let dentroDeRadio = null; // null = aún sin medir, true = <= 1 km, false = > 1 km
     let gpsConsultadoEnSesion = false;
 
     let carrito = JSON.parse(localStorage.getItem("vitrina_carrito") || "[]");
@@ -725,7 +725,7 @@
     }
 
     // ==========================================
-    // 5. RASTREO GPS AUTOMÁTICO (RADIO 500 M)
+    // 5. RASTREO GPS AUTOMÁTICO (RADIO 1 KM)
     // ==========================================
     function actualizarEstadoBotonEnvio() {
       const btnWA = document.getElementById("btnEnviarWA");
@@ -761,7 +761,7 @@
       }
 
       cajaGPS.classList.remove("caja-fuera");
-      estado.innerText = "📍 Rastreando tu ubicación para verificar los 500 m...";
+      estado.innerText = "📍 Rastreando tu ubicación para verificar el rango de 1 km...";
 
       navigator.geolocation.getCurrentPosition(
         (pos) => {
@@ -779,7 +779,7 @@
           }
 
           const base = CONFIG_ARRANQUE.PUNTO_BASE;
-          const maxKm = Number(CONFIG_ARRANQUE.MAX_KM_DOMICILIO) || 0.5;
+          const maxKm = Number(CONFIG_ARRANQUE.MAX_KM_DOMICILIO) || 1;
 
           if (base && typeof base.lat === "number" && typeof base.lon === "number") {
             distanciaKm = calcularDistanciaKm(base.lat, base.lon, lat, lon);
@@ -1092,7 +1092,7 @@
         return;
       }
       if (dentroDeRadio === false) {
-        alert("Estás fuera del radio de 500 metros de cobertura directa.");
+        alert("Estás fuera del radio de 1 kilómetro de cobertura directa.");
         return;
       }
 
