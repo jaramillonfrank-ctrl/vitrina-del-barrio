@@ -9,7 +9,7 @@
     body {
       font-family: Arial, sans-serif;
       background: #f4f6f9;
-      padding: 10px 10px 88px;
+      padding: 28px 10px 88px;
       margin: 0;
       color: #222;
     }
@@ -108,20 +108,25 @@
       flex-direction: column;
       justify-content: space-between;
     }
-    .card img {
+    .marco-foto {
       width: 100%;
       height: 120px;
-      aspect-ratio: 1 / 1;
-      object-fit: cover;
-      object-position: center;
       border-radius: 8px;
       margin-bottom: 5px;
+      overflow: hidden;
+      background: #d8ecf8;
       cursor: pointer;
-      background: #fff;
+    }
+    .marco-foto img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scale(1.22);
+      display: block;
     }
     .sin-foto {
       width: 100%;
-      height: 110px;
+      height: 120px;
       border-radius: 8px;
       margin-bottom: 5px;
       background: #eef2f7;
@@ -978,7 +983,7 @@
         const idxReal = productos.findIndex(x => x.nombre === p.nombre);
         const urlFoto = obtenerFotoValida(p.foto);
         const fotoHtml = urlFoto
-          ? `<img src="${textoSeguro(urlFoto)}" alt="${textoSeguro(p.nombre)}" onclick="verFoto(${idxReal})" onerror="this.outerHTML='<div class=sin-foto>Sin foto</div>'">`
+          ? `<div class="marco-foto" onclick="verFoto(${idxReal})"><img src="${textoSeguro(urlFoto)}" alt="${textoSeguro(p.nombre)}" onerror="this.parentElement.outerHTML='<div class=sin-foto>Sin foto</div>'"></div>`
           : `<div class="sin-foto">Sin foto</div>`;
 
         return `
