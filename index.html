@@ -217,12 +217,11 @@ var CATEGORIAS = [
 ];
 
 function textoSeguro(s) {
-  var c = String.fromCharCode(34);
   return String(s || "")
-    .split("&").join("&")
-    .split("<").join("<")
-    .split(">").join(">")
-    .split(c).join(""");
+    .replace(/&/g, "&")
+    .replace(/</g, "<")
+    .replace(/>/g, ">")
+    .replace(new RegExp("\u0022", "g"), """);
 }
 function formatoCOP(n) {
   return "$" + (Number(n) || 0).toLocaleString("es-CO");
