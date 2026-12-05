@@ -9,7 +9,7 @@
     body {
       font-family: Arial, sans-serif;
       background: #f4f6f9;
-      padding: 28px 10px 88px;
+      padding: 36px 10px 88px;
       margin: 0;
       color: #222;
     }
@@ -286,6 +286,20 @@
       margin: 8px 0;
       font-size: 12px;
     }
+    .caja-gps {
+      background: #e3f2fd;
+      border: 1px solid #90caf9;
+      color: #0d47a1;
+      padding: 9px;
+      border-radius: 10px;
+      margin: 8px 0;
+      font-size: 12px;
+    }
+    .caja-fuera {
+      background: #ffebee;
+      border: 1px solid #ef9a9a;
+      color: #b71c1c;
+    }
     .aviso-precio {
       background: #fff8e1;
       border: 1px solid #ffe082;
@@ -295,6 +309,9 @@
       margin-top: 8px;
       font-size: 11px;
       line-height: 1.35;
+    }
+    .pago-activo {
+      outline: 2px solid #1b5e20;
     }
 
     /* Seguimiento en vivo */
@@ -438,6 +455,21 @@
       <div id="avisoHorarioModal" class="banner-cerrado" style="margin-top:8px">🕒 Vitrina o categoría cerrada fuera de horario.</div>
       <div id="itemsCarrito" style="margin-top:8px"></div>
 
+      <!-- 1. Rastreo GPS automático y radio de 500 m -->
+      <div class="caja-gps" id="cajaGPS">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+          <b style="font-size:12px">1. Ubicación GPS (máx. 500 m)</b>
+          <button type="button" class="btn-pill" onclick="rastrearUbicacionAuto(true)" style="background:#fff;color:#0d47a1;padding:5px 8px">
+            📍 Actualizar
+          </button>
+        </div>
+        <div id="estadoDistancia" style="margin-top:5px;line-height:1.35">Rastreando tu ubicación...</div>
+      </div>
+
+      <input id="nombreCliente" placeholder="Tu nombre *" style="margin-top:6px">
+      <input id="direccionCliente" placeholder="Dirección o punto de entrega (se llena con GPS o escríbelo) *" style="margin-top:6px">
+      <input id="notaCliente" placeholder="Referencia (ej: piso, color de puerta, timbre)" style="margin-top:6px">
+
       <div style="margin-top:8px">
         <label style="font-size:11px;font-weight:bold;display:block;margin-bottom:3px">Bolsas de la app</label>
         <select id="cantBolsas" onchange="renderModalPedido(); actualizarBarra();">
@@ -451,21 +483,26 @@
 
       <div class="caja-pago" id="desgloseCostos"></div>
 
-      <div class="aviso-precio">
-        <b>Trato claro:</b> Si el producto sube al comprarlo te aviso primero; si baja te devuelvo la diferencia. Si no se consigue, verás alternativas en vivo.
+      <!-- 2. Pago anticipado obligatorio Nequi / Daviplata -->
+      <div id="bloquePagoAnticipado">
+        <div style="margin-top:8px">
+          <label style="font-size:11px;font-weight:bold;display:block;margin-bottom:4px">
+            2. Pago anticipado obligatorio antes de comprar (sin efectivo)
+          </label>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="btn-pill pago-activo" id="btnPagoNequi" onclick="seleccionarMedioPago('nequi')" style="background:#e8f5e9;color:#1b5e20">Nequi</button>
+            <button type="button" class="btn-pill" id="btnPagoDaviplata" onclick="seleccionarMedioPago('daviplata')" style="background:#ffebee;color:#b71c1c">Daviplata</button>
+          </div>
+        </div>
+
+        <div class="caja-pago" id="infoMedioPago"></div>
       </div>
 
-      <label style="font-size:11px;font-weight:bold;display:block;margin-top:8px">Método de pago</label>
-      <select id="metodoPago">
-        <option value="Transferencia / Nequi / Daviplata a la cuenta">Transferencia / Nequi / Daviplata a la cuenta</option>
-        <option value="Efectivo al recibir">Efectivo al recibir</option>
-      </select>
+      <div class="aviso-precio">
+        <b>Regla de compra:</b> Como el dinero se usa para hacer la compra en el momento, <b>solo se compra después de recibir el pago por Nequi o Daviplata y su comprobante</b>. No hay pago contraentrega en efectivo. Si un producto sube de precio te consulto antes; si baja o no se consigue, te devuelvo o ajusto la diferencia.
+      </div>
 
-      <input id="nombreCliente" placeholder="Tu nombre" style="margin-top:6px">
-      <input id="direccionCliente" placeholder="Dirección o punto de entrega *" style="margin-top:6px">
-      <input id="notaCliente" placeholder="Notas adicionales (ej: tocar timbre, cambio de billete)" style="margin-top:6px">
-
-      <button type="button" id="btnEnviarWA" class="btn-wa" onclick="enviarPorWhatsApp()">📲 Enviar pedido por WhatsApp</button>
+      <button type="button" id="btnEnviarWA" class="btn-wa" onclick="enviarPorWhatsApp()">📲 Enviar pedido y comprobante por WhatsApp</button>
     </div>
   </div>
 
@@ -509,11 +546,27 @@
     // ==========================================
     const CONFIG_ARRANQUE = {
       BIN_ID: "0b95ad94007b8eeba582",
-      WHATSAPP_NUMERO: "573000000000",
+      WHATSAPP_NUMERO: "573234429105",
       PORCENTAJE_SERVICIO: 10,
       VALOR_DOMICILIO: 4000,
       VALOR_BOLSA: 500,
-      CUENTA_RESUMEN: "Nequi / Daviplata / Transferencia: 300 000 0000"
+      PUNTO_BASE: {
+        lat: 6.2442,    // Reemplaza con la latitud exacta de tu punto base en Google Maps
+        lon: -75.5812   // Reemplaza con la longitud exacta de tu punto base en Google Maps
+      },
+      MAX_KM_DOMICILIO: 0.5, // 500 metros a la redonda
+      PAGOS: {
+        nequi: {
+          nombre: "Nequi",
+          numero: "300 000 0000", // Reemplaza por tu número Nequi
+          titular: "Tu Nombre"
+        },
+        daviplata: {
+          nombre: "Daviplata",
+          numero: "300 000 0001", // Reemplaza por tu número Daviplata
+          titular: "Tu Nombre"
+        }
+      }
     };
 
     const CATEGORIAS = [
@@ -524,6 +577,13 @@
       { nombre: "Comidas Rápidas", icon: "🍔", color: "#fffde7" },
       { nombre: "Legumbrería",     icon: "🥦", color: "#e8f5e9" },
       { nombre: "Tienda General",  icon: "🛒", color: "#f3e5f5" }
+    ];
+
+    const PRODUCTOS_RESPALDO = [
+      { nombre: "Arroz blanco x 1 kg", categoria: "Tienda General", precio: 4200, desc: "Bolsa por 1 kilo", activo: true },
+      { nombre: "Papa capira x 1 lb", categoria: "Legumbrería", precio: 1800, desc: "Fresca del día", activo: true },
+      { nombre: "Pan aliñado x 6 und", categoria: "Panadería", precio: 4800, desc: "Recién horneado", activo: true },
+      { nombre: "Acetaminofén 500 mg x 10", categoria: "Farmacia", precio: 3500, desc: "Caja x 10 tabletas", activo: true }
     ];
 
     // ==========================================
@@ -541,6 +601,12 @@
       "Tienda General": true
     };
     let catActiva = null;
+    let medioPagoActual = "nequi";
+    let ubicacionLink = "";
+    let distanciaKm = null;
+    let dentroDeRadio = null; // null = aún sin medir, true = <= 500m, false = > 500m
+    let gpsConsultadoEnSesion = false;
+
     let carrito = JSON.parse(localStorage.getItem("vitrina_carrito") || "[]");
     let seguimiento = JSON.parse(localStorage.getItem("vitrina_seguimiento") || '{"cliente":"","direccion":"","items":[]}');
 
@@ -550,7 +616,7 @@
     }
 
     // ==========================================
-    // 3. UTILIDADES Y FORMATO
+    // 3. UTILIDADES, DISTANCIA Y FORMATO
     // ==========================================
     function textoSeguro(s) {
       return String(s || "")
@@ -563,6 +629,28 @@
 
     function formatoCOP(n) {
       return "$" + (Number(n) || 0).toLocaleString("es-CO");
+    }
+
+    function formatearDistancia(km) {
+      if (km === null || km === undefined || Number.isNaN(Number(km))) return "";
+      const num = Number(km);
+      if (num < 1) {
+        return `${Math.round(num * 1000)} m`;
+      }
+      return `${num.toFixed(2)} km`;
+    }
+
+    function calcularDistanciaKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const toRad = (g) => (g * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return Number((R * c).toFixed(4));
     }
 
     function obtenerFotoValida(foto) {
@@ -624,6 +712,7 @@
       if (tipo === "pedido") {
         renderModalPedido();
         document.getElementById("modalPedido").classList.add("abierto");
+        rastrearUbicacionAuto(false);
       }
     }
 
@@ -636,7 +725,98 @@
     }
 
     // ==========================================
-    // 5. CARRITO Y CÁLCULOS
+    // 5. RASTREO GPS AUTOMÁTICO (RADIO 500 M)
+    // ==========================================
+    function actualizarEstadoBotonEnvio() {
+      const btnWA = document.getElementById("btnEnviarWA");
+      const bloquePago = document.getElementById("bloquePagoAnticipado");
+      if (!btnWA) return;
+
+      const horarioOk = vitrinaAbierta && !hayAlgunaCategoriaCerradaEnCarrito();
+      const fueraDeCobertura = dentroDeRadio === false;
+
+      if (bloquePago) {
+        bloquePago.style.opacity = fueraDeCobertura ? "0.45" : "1";
+      }
+
+      btnWA.disabled = !horarioOk || carrito.length === 0 || fueraDeCobertura;
+    }
+
+    function rastrearUbicacionAuto(forzado) {
+      const estado = document.getElementById("estadoDistancia");
+      const cajaGPS = document.getElementById("cajaGPS");
+      if (!estado || !cajaGPS) return;
+
+      if (!navigator.geolocation) {
+        dentroDeRadio = null;
+        cajaGPS.classList.remove("caja-fuera");
+        estado.innerText = "Este navegador no soporta GPS. Escribe tu dirección exacta abajo.";
+        actualizarEstadoBotonEnvio();
+        return;
+      }
+
+      if (gpsConsultadoEnSesion && !forzado && ubicacionLink) {
+        actualizarEstadoBotonEnvio();
+        return;
+      }
+
+      cajaGPS.classList.remove("caja-fuera");
+      estado.innerText = "📍 Rastreando tu ubicación para verificar los 500 m...";
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          gpsConsultadoEnSesion = true;
+          const lat = pos.coords.latitude;
+          const lon = pos.coords.longitude;
+          ubicacionLink = `https://www.google.com/maps?q=${lat.toFixed(6)},${lon.toFixed(6)}`;
+
+          const inputDir = document.getElementById("direccionCliente");
+          if (inputDir) {
+            const actual = inputDir.value.trim();
+            if (!actual || actual.startsWith("GPS (")) {
+              inputDir.value = `GPS (${lat.toFixed(6)}, ${lon.toFixed(6)})`;
+            }
+          }
+
+          const base = CONFIG_ARRANQUE.PUNTO_BASE;
+          const maxKm = Number(CONFIG_ARRANQUE.MAX_KM_DOMICILIO) || 0.5;
+
+          if (base && typeof base.lat === "number" && typeof base.lon === "number") {
+            distanciaKm = calcularDistanciaKm(base.lat, base.lon, lat, lon);
+            dentroDeRadio = distanciaKm <= maxKm;
+
+            if (!dentroDeRadio) {
+              cajaGPS.classList.add("caja-fuera");
+              estado.innerHTML = `❌ Estás a <b>${formatearDistancia(distanciaKm)}</b> y la cobertura directa es solo hasta <b>${formatearDistancia(maxKm)}</b>. <a href="${ubicacionLink}" target="_blank" rel="noopener">Ver mapa</a>`;
+            } else {
+              cajaGPS.classList.remove("caja-fuera");
+              estado.innerHTML = `✅ Dentro del rango: <b>${formatearDistancia(distanciaKm)}</b> (máx. ${formatearDistancia(maxKm)}). <a href="${ubicacionLink}" target="_blank" rel="noopener">Ver mapa</a>`;
+            }
+          } else {
+            dentroDeRadio = true;
+            cajaGPS.classList.remove("caja-fuera");
+            estado.innerHTML = `✅ Ubicación detectada: <a href="${ubicacionLink}" target="_blank" rel="noopener">Ver mapa</a>`;
+          }
+
+          actualizarEstadoBotonEnvio();
+        },
+        (err) => {
+          gpsConsultadoEnSesion = true;
+          dentroDeRadio = null;
+          cajaGPS.classList.remove("caja-fuera");
+          if (err.code === 1) {
+            estado.innerText = "Permiso de ubicación bloqueado. Actívalo o escribe tu dirección exacta abajo.";
+          } else {
+            estado.innerText = "No se pudo leer el GPS. Toca 'Actualizar' o escribe tu dirección.";
+          }
+          actualizarEstadoBotonEnvio();
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
+    }
+
+    // ==========================================
+    // 6. CARRITO, PAGO ANTICIPADO Y CÁLCULOS
     // ==========================================
     function agregarAlCarrito(idx) {
       const p = productos[idx];
@@ -695,11 +875,35 @@
       return carrito.some(it => !categoriaAbierta(it.categoria));
     }
 
+    function seleccionarMedioPago(clave) {
+      if (CONFIG_ARRANQUE.PAGOS && CONFIG_ARRANQUE.PAGOS[clave]) {
+        medioPagoActual = clave;
+      }
+      const btnN = document.getElementById("btnPagoNequi");
+      const btnD = document.getElementById("btnPagoDaviplata");
+      if (btnN) btnN.classList.toggle("pago-activo", medioPagoActual === "nequi");
+      if (btnD) btnD.classList.toggle("pago-activo", medioPagoActual === "daviplata");
+      renderInfoMedioPago();
+    }
+
+    function renderInfoMedioPago() {
+      const box = document.getElementById("infoMedioPago");
+      if (!box) return;
+      const pagos = CONFIG_ARRANQUE.PAGOS || {};
+      const eleg = pagos[medioPagoActual] || pagos.nequi || { nombre: "Nequi", numero: "", titular: "" };
+      const t = calcularTotales();
+
+      box.innerHTML = `
+        <div><b>Medio elegido:</b> ${textoSeguro(eleg.nombre)}</div>
+        <div style="margin-top:3px"><b>Número:</b> ${textoSeguro(eleg.numero)}</div>
+        <div style="margin-top:2px"><b>Titular:</b> ${textoSeguro(eleg.titular)}</div>
+        <div style="margin-top:4px;color:#1b5e20"><b>Transfiere antes de comprar:</b> ${formatoCOP(t.totalFinal)}</div>
+        <div style="margin-top:4px;font-size:11px;color:#555">Envía el comprobante por WhatsApp para arrancar tu compra.</div>
+      `;
+    }
+
     function renderModalPedido() {
       const aviso = document.getElementById("avisoHorarioModal");
-      const btnWA = document.getElementById("btnEnviarWA");
-      const bloqueado = !vitrinaAbierta || hayAlgunaCategoriaCerradaEnCarrito();
-
       if (!vitrinaAbierta) {
         aviso.style.display = "block";
         aviso.innerText = "🕒 Vitrina CERRADA en este momento. No se reciben pedidos fuera de horario.";
@@ -709,7 +913,6 @@
       } else {
         aviso.style.display = "none";
       }
-      btnWA.disabled = bloqueado || carrito.length === 0;
 
       const cont = document.getElementById("itemsCarrito");
       if (!carrito.length) {
@@ -739,14 +942,16 @@
         <div class="fila-item" style="border:none;padding:2px 0"><span>Bolsas de la app (${t.bolsasCant}):</span><b>${formatoCOP(t.totalBolsas)}</b></div>
         <div class="fila-item" style="border:none;padding:2px 0"><span>Domicilio:</span><b>${formatoCOP(t.domicilio)}</b></div>
         <div class="fila-item" style="border-top:1px solid #c5e1a5;border-bottom:none;padding-top:5px;margin-top:4px;font-size:14px">
-          <span><b>Total estimado:</b></span><b style="color:#1b5e20">${formatoCOP(t.totalFinal)}</b>
+          <span><b>Total a pagar:</b></span><b style="color:#1b5e20">${formatoCOP(t.totalFinal)}</b>
         </div>
-        <div style="margin-top:5px;color:#33691e;font-size:11px"><b>Cuenta:</b> ${textoSeguro(CONFIG_ARRANQUE.CUENTA_RESUMEN)}</div>
       `;
+
+      renderInfoMedioPago();
+      actualizarEstadoBotonEnvio();
     }
 
     // ==========================================
-    // 6. SEGUIMIENTO EN VIVO Y WHATSAPP
+    // 7. SEGUIMIENTO EN VIVO Y WHATSAPP
     // ==========================================
     function buscarAlternativas(item) {
       return productos
@@ -886,6 +1091,10 @@
         alert("La vitrina o una categoría de tu pedido está cerrada en este momento.");
         return;
       }
+      if (dentroDeRadio === false) {
+        alert("Estás fuera del radio de 500 metros de cobertura directa.");
+        return;
+      }
 
       const nombre = document.getElementById("nombreCliente").value.trim() || "Cliente";
       const dir = document.getElementById("direccionCliente").value.trim();
@@ -896,8 +1105,9 @@
       }
 
       const nota = document.getElementById("notaCliente").value.trim();
-      const metodo = document.getElementById("metodoPago").value;
       const t = calcularTotales();
+      const pagos = CONFIG_ARRANQUE.PAGOS || {};
+      const eleg = pagos[medioPagoActual] || pagos.nequi || { nombre: "Nequi", numero: "", titular: "" };
 
       crearSeguimientoDesdeCarrito(nombre, dir);
 
@@ -906,24 +1116,33 @@
       );
 
       const partes = [
-        "🛒 *PEDIDO LISTO - VITRINA DEL BARRIO*",
-        `👤 Nombre: ${nombre}`,
-        `📍 Dirección: ${dir}`,
-        `💳 Pago: ${metodo}`,
+        "🛒 *PEDIDO - VITRINA DEL BARRIO*",
+        `👤 Cliente: ${nombre}`,
+        `📍 Dirección: ${dir}`
+      ];
+
+      if (ubicacionLink) {
+        partes.push(`🗺️ Mapa GPS: ${ubicacionLink}`);
+      }
+      if (distanciaKm !== null) {
+        partes.push(`📏 Distancia: ${formatearDistancia(distanciaKm)}`);
+      }
+
+      partes.push(
+        `💳 Pago anticipado: ${eleg.nombre} (${eleg.numero})`,
         "",
-        "*Lista a conseguir:*",
+        "*Productos a comprar:*",
         ...lineas,
         "",
         `Subtotal: ${formatoCOP(t.subtotal)}`,
         `Servicio (${CONFIG_ARRANQUE.PORCENTAJE_SERVICIO || 0}%): ${formatoCOP(t.servicio)}`,
         `Bolsas (${t.bolsasCant}): ${formatoCOP(t.totalBolsas)}`,
         `Domicilio: ${formatoCOP(t.domicilio)}`,
-        `*TOTAL A PAGAR: ${formatoCOP(t.totalFinal)}*`,
-        "ℹ️ Si sube te consulto antes de llevar; si baja te devuelvo la diferencia."
-      ];
+        `*TOTAL TRANSFERIDO: ${formatoCOP(t.totalFinal)}*`,
+        "📸 Adjunto comprobante aquí (se compra solo tras confirmar pago)."
+      );
 
-      if (nota) partes.push(`\n📝 Nota: ${nota}`);
-      partes.push(`\nCuenta: ${CONFIG_ARRANQUE.CUENTA_RESUMEN}`);
+      if (nota) partes.push(`\n📝 Referencia: ${nota}`);
 
       const url = `https://wa.me/${CONFIG_ARRANQUE.WHATSAPP_NUMERO}?text=${encodeURIComponent(partes.join("\n"))}`;
       window.open(url, "_blank");
@@ -932,7 +1151,7 @@
     }
 
     // ==========================================
-    // 7. RENDERIZADO Y CONEXIÓN A LA NUBE
+    // 8. RENDERIZADO Y CONEXIÓN A LA NUBE
     // ==========================================
     function render() {
       document.getElementById("bannerCerrado").style.display = vitrinaAbierta ? "none" : "block";
@@ -942,7 +1161,7 @@
         document.getElementById("vistaCategorias").style.display = "block";
         document.getElementById("vistaProductos").style.display = "none";
 
-        document.getElementById("gridCats").innerHTML = CATEGORIAS.map((c, cIdx) => {
+        document.getElementById("gridCats").innerHTML = CATEGORIAS.map((c) => {
           const abiertaCat = categoriaAbierta(c.nombre);
           const cant = productos.filter(p => p.categoria === c.nombre && productoDisponible(p)).length;
           return `
@@ -1009,6 +1228,29 @@
       }).join("");
     }
 
+    function aplicarListaProductos(arr) {
+      const mapa = new Map();
+      arr.forEach(p => {
+        if (!p || typeof p !== "object") return;
+        const clave = (p.nombre || "").toLowerCase().trim();
+        if (clave) {
+          mapa.set(clave, {
+            nombre: p.nombre,
+            categoria: normalizarCategoria(p.categoria || p.negocio, p.nombre),
+            precio: p.precio,
+            stock: p.stock,
+            desc: p.desc,
+            foto: p.foto,
+            zoom: p.zoom,
+            posY: p.posY,
+            activo: p.activo !== false,
+            vendido: Boolean(p.vendido)
+          });
+        }
+      });
+      productos = Array.from(mapa.values());
+    }
+
     async function cargar() {
       document.getElementById("estadoNube").innerText = "Sincronizando...";
       try {
@@ -1023,30 +1265,16 @@
           Object.assign(categoriasAbiertas, data.categoriasAbiertas);
         }
 
-        const mapa = new Map();
-        arr.forEach(p => {
-          if (!p || typeof p !== "object") return;
-          const clave = (p.nombre || "").toLowerCase().trim();
-          if (clave) {
-            mapa.set(clave, {
-              nombre: p.nombre,
-              categoria: normalizarCategoria(p.categoria || p.negocio, p.nombre),
-              precio: p.precio,
-              stock: p.stock,
-              desc: p.desc,
-              foto: p.foto,
-              zoom: p.zoom,
-              posY: p.posY,
-              activo: p.activo !== false,
-              vendido: Boolean(p.vendido)
-            });
-          }
-        });
-
-        productos = Array.from(mapa.values());
-        document.getElementById("estadoNube").innerText = `${vitrinaAbierta ? "🟢 Abierto" : "🔴 Cerrado"} · ${productos.length} productos`;
+        if (arr.length > 0) {
+          aplicarListaProductos(arr);
+          document.getElementById("estadoNube").innerText = `${vitrinaAbierta ? "🟢 Abierto" : "🔴 Cerrado"} · ${productos.length} productos`;
+        } else {
+          aplicarListaProductos(PRODUCTOS_RESPALDO);
+          document.getElementById("estadoNube").innerText = `${vitrinaAbierta ? "🟢 Abierto" : "🔴 Cerrado"} · ${productos.length} productos (demo)`;
+        }
       } catch (e) {
-        document.getElementById("estadoNube").innerText = "⚠️ Sin conexión con la nube (revisar BIN_ID o red)";
+        aplicarListaProductos(PRODUCTOS_RESPALDO);
+        document.getElementById("estadoNube").innerText = "⚠️ Modo prueba local (revisar BIN_ID o conexión)";
       }
       render();
       actualizarBarra();
